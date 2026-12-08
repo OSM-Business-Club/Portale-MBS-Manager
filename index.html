@@ -10758,11 +10758,25 @@ async function sccScaricaPdf(d, nomeFile) {
       if ((r.width < 1 || r.height < 1) && fr.contentWindow.getComputedStyle(el).backgroundImage !== 'none') el.style.backgroundImage = 'none';
     });
     var pagine = doc.querySelectorAll('.page');
-    for (var i = 0; i < pagine.length; i++) {
-      fase = 'fotografia pagina ' + (i + 1);
-      var canvas = await window.html2canvas(pagine[i], { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
-      if (i > 0) pdf.addPage();
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+    // Protezione: html2canvas a volte crea immagini larghe 0 (elementi sotto 1 pixel, stili aggiunti da
+    // estensioni del browser) e Chrome blocca tutto. Durante la fotografia un'immagine vuota diventa trasparente.
+    var CP = CanvasRenderingContext2D.prototype, cpOrig = CP.createPattern;
+    CP.createPattern = function(img, rep) {
+      if (img && (img.width === 0 || img.height === 0)) {
+        var vuota = document.createElement('canvas'); vuota.width = 1; vuota.height = 1;
+        return cpOrig.call(this, vuota, rep);
+      }
+      return cpOrig.apply(this, arguments);
+    };
+    try {
+      for (var i = 0; i < pagine.length; i++) {
+        fase = 'fotografia pagina ' + (i + 1);
+        var canvas = await window.html2canvas(pagine[i], { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
+        if (i > 0) pdf.addPage();
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+      }
+    } finally {
+      CP.createPattern = cpOrig;
     }
     fase = 'salvataggio file';
     pdf.save(nomeFile);
