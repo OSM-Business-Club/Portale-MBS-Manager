@@ -10735,12 +10735,14 @@ async function sccScaricaPdf(d, nomeFile) {
     avviso('Impossibile preparare il PDF: controlla la connessione e riprova.');
     return;
   }
-  var doc0 = sccCostruisciPagine(d);
+  var fase = 'impaginazione';
   var fr = document.createElement('iframe');
   fr.setAttribute('aria-hidden', 'true');
   fr.style.cssText = 'position:fixed;left:-12000px;top:0;width:794px;height:1123px;border:0;';
   document.body.appendChild(fr);
   try {
+    var doc0 = sccCostruisciPagine(d);
+    fase = 'preparazione pagine';
     var doc = fr.contentDocument;
     doc.open();
     doc.write('<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8">'
@@ -10748,18 +10750,22 @@ async function sccScaricaPdf(d, nomeFile) {
       + '<style>' + doc0.css + '</style></head><body>' + doc0.pagine.join('') + '</body></html>');
     doc.close();
     try { await Promise.race([doc.fonts.ready, new Promise(function(r) { setTimeout(r, 2500); })]); } catch (e) {}
+    fase = 'creazione PDF';
     var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
     var pagine = doc.querySelectorAll('.page');
     for (var i = 0; i < pagine.length; i++) {
+      fase = 'fotografia pagina ' + (i + 1);
       var canvas = await window.html2canvas(pagine[i], { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
       if (i > 0) pdf.addPage();
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
     }
+    fase = 'salvataggio file';
     pdf.save(nomeFile);
     avviso('Scheda cartellina scaricata');
   } catch (e) {
-    console.error(e);
-    avviso('Errore nella creazione del PDF.');
+    console.error('Scheda cartellina — errore in fase di ' + fase, e);
+    // il messaggio dice dove si è fermato e perché, così si può correggere subito
+    avviso('Errore nella creazione del PDF (' + fase + '): ' + String((e && e.message) || e).slice(0, 140));
   } finally {
     fr.remove();
   }
@@ -10791,13 +10797,21 @@ function sccDatiCartellina(nome, cognome, azienda) {
     ruolo: _ruoloMM(nome, cognome, azienda),
     azienda: azienda,
     fatturato: _fatturatoPerAnnoMM(azienda),
-    stats: (persona && persona.statistiche) || [],
+    // solo statistiche valide (righe vuote o rovinate non devono bloccare il PDF)
+    stats: ((persona && Array.isArray(persona.statistiche)) ? persona.statistiche : []).filter(function(st) { return st && typeof st === 'object'; }),
     corsi: corsi
   };
 }
 
 function generaSchedaCartellina(nome, cognome, azienda, consulente) {
-  var d = sccDatiCartellina(nome, cognome, azienda);
+  var d;
+  try {
+    d = sccDatiCartellina(nome, cognome, azienda);
+  } catch (e) {
+    console.error('Scheda cartellina — errore nella lettura dei dati', e);
+    toast('Errore nella creazione del PDF (lettura dati): ' + String((e && e.message) || e).slice(0, 140));
+    return;
+  }
   sccScaricaPdf(d, sccNomeFile(d.nome));
 }
 
