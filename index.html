@@ -10448,7 +10448,7 @@ var SCC_CSS_MM = "*{margin:0;padding:0;box-sizing:border-box}"
   + ".logo-badge span{color:#e58cc4}"
   + ".section{margin-bottom:20px}"
   + ".section-title{font-size:10px;font-weight:700;color:#08235b;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:9px;display:flex;align-items:center;gap:6px}"
-  + ".section-title::after{content:'';flex:1;height:1px;background:linear-gradient(to right,#08235b22,transparent)}"
+  + ".section-title::after{content:'';flex:1 1 auto;min-width:16px;height:1px;background:#08235b22}"
   + ".accent-dot{width:6px;height:6px;background:#b3458c;border-radius:50%;flex-shrink:0}"
   + ".box{border:1px solid #d6deea;border-radius:6px;background:#fff;position:relative;padding:8px 10px}"
   + ".box .tag{position:absolute;top:5px;left:8px;font-size:7.5px;font-weight:700;color:#b3458c;text-transform:uppercase;letter-spacing:0.06em}"
@@ -10752,6 +10752,11 @@ async function sccScaricaPdf(d, nomeFile) {
     try { await Promise.race([doc.fonts.ready, new Promise(function(r) { setTimeout(r, 2500); })]); } catch (e) {}
     fase = 'creazione PDF';
     var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    // html2canvas si blocca su elementi larghi o alti 0 con sfondo sfumato/immagine: tolgo lo sfondo a quelli
+    Array.prototype.forEach.call(doc.querySelectorAll('.page *'), function(el) {
+      var r = el.getBoundingClientRect();
+      if ((r.width < 1 || r.height < 1) && fr.contentWindow.getComputedStyle(el).backgroundImage !== 'none') el.style.backgroundImage = 'none';
+    });
     var pagine = doc.querySelectorAll('.page');
     for (var i = 0; i < pagine.length; i++) {
       fase = 'fotografia pagina ' + (i + 1);
