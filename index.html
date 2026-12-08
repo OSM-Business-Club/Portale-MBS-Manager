@@ -10727,7 +10727,7 @@ function sccCaricaScript(src) {
 
 async function sccScaricaPdf(d, nomeFile) {
   var avviso = (typeof toast === 'function') ? toast : function() {};
-  avviso('Preparazione della scheda cartellina...');
+  avviso('Preparazione della scheda cartellina... (v3)');
   try {
     if (!window.html2canvas) await sccCaricaScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
     if (!(window.jspdf && window.jspdf.jsPDF)) await sccCaricaScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
@@ -10784,7 +10784,7 @@ async function sccScaricaPdf(d, nomeFile) {
   } catch (e) {
     console.error('Scheda cartellina — errore in fase di ' + fase, e);
     // il messaggio dice dove si è fermato e perché, così si può correggere subito
-    avviso('Errore nella creazione del PDF (' + fase + '): ' + String((e && e.message) || e).slice(0, 140));
+    avviso('Errore nella creazione del PDF [v3] (' + fase + '): ' + String((e && e.message) || e).slice(0, 140));
   } finally {
     fr.remove();
   }
