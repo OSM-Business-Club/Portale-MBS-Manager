@@ -3514,6 +3514,7 @@
   <button class="nav-btn" onclick="showPage('disposizioni')" id="nav-disposizioni">Banchi</button>
   <button class="nav-btn" onclick="showPage('fogliettini')" id="nav-fogliettini">Fogliettini</button>
   <button class="nav-btn" onclick="showPage('debriefing')" id="nav-debriefing">Debriefing</button>
+  <button class="nav-btn" onclick="showPage('manuali')" id="nav-manuali">Manuali</button>
   <button class="nav-btn" onclick="showPage('statistiche')" id="nav-statistiche">Statistiche</button>
   <button class="nav-btn" onclick="showPage('inventario')" id="nav-inventario">Inventario</button>
   <button class="nav-btn" onclick="showPage('organigramma')" id="nav-organigramma">Organigramma</button>
@@ -3658,6 +3659,11 @@
         <div class="home-nav-card-icon">&#128203;</div>
         <div class="home-nav-card-title">Debriefing</div>
         <div class="home-nav-card-desc">Registro progressivo degli studenti per edizione</div>
+      </div>
+      <div class="home-nav-card" onclick="showPage('manuali')">
+        <div class="home-nav-card-icon">&#128218;</div>
+        <div class="home-nav-card-title">Manuali</div>
+        <div class="home-nav-card-desc">Esercizi totali di ogni manuale per calcolare l'avanzamento di studio</div>
       </div>
       <div class="home-nav-card" onclick="showPage('statistiche')">
         <div class="home-nav-card-icon">&#128200;</div>
@@ -4071,10 +4077,13 @@ async function load() {
   if (!state.regoleSconto) state.regoleSconto = {};
   if (!state.pmList) state.pmList = [];
   if (!state.corsi) state.corsi = [];
+  if (!state.manuali) state.manuali = {};
   if (!state.organigramma) state.organigramma = [];
   if (!state.reportNotes) state.reportNotes = {};
   // ===== MIGRAZIONE: consolida nomi iscritti in persone[] delle aziende =====
   migratePersoneFromIscritti();
+  // ===== MIGRAZIONE: dati di avanzamento del Debriefing nel formato con storico mensile (nessun dato cancellato) =====
+  if (_datiCaricati && typeof migraAvanzamentoStudioMM === 'function') migraAvanzamentoStudioMM();
 }
 
 function migratePersoneFromIscritti() {
@@ -4138,6 +4147,7 @@ function showPage(name) {
   if (name === 'disposizioni') renderDisposizioni();
   if (name === 'fogliettini') renderFogliettini();
   if (name === 'debriefing') { syncDebriefing(); renderDebriefing(); }
+  if (name === 'manuali') renderManuali();
   if (name === 'statistiche') { syncStatistiche(); renderStatistiche(); }
   if (name === 'inventario') renderInventario();
   if (name === 'home') { renderRegoleSconto(); renderPMManager(); }
@@ -6577,7 +6587,7 @@ function renderDebriefing() {
       const nCorsi = (d.corsiTracciati || []).length;
       // Avanzamento medio di studio sui manuali (percentuale esercizi svolti)
       const _avDb = _avanzamentoCorsiMM(d.nome||'', d.cognome||'', d.azienda||'');
-      const _dbAnelloHtml = _anelloPctSvgMM(_mediaAvanzamentoMM(_avDb), 30, 3);
+      const _dbAnelloHtml = _anelloPctSvgMM(_mediaAvanzamentoMM(_avDb).ora, 30, 3);
 
       // Supervisore dalla disposizione: cerca l'iscritto corrispondente nell'edizione selezionata
       const _iscInEd = state.iscritti.find(i =>
@@ -6595,17 +6605,16 @@ function renderDebriefing() {
         const _tr = (d.corsiTracciati || []).find(x => x && _n(x.nomeCorso) === _n(_corsoAtto) && (x.edizione || '') === edizioneSelezionata)
           || (d.corsiTracciati || []).find(x => x && _n(x.nomeCorso) === _n(_corsoAtto));
         const _pc = _tr ? _percTracciatoMM(_tr) : 0;
-        const _haValore = !!(_tr && (_tr.completato || (_tr.percentuale !== undefined && _tr.percentuale !== '')));
-        _eserciziHtml = `<div style="display:flex;flex-direction:column;gap:5px;min-width:150px;">
+        const _voce = _voceAvMM(_avDb, _corsoAtto);
+        const _delta = (_voce && _avDb.mese && Math.round(_voce.pct - _voce.prima) !== 0)
+          ? `<span style="font-size:0.7rem;color:${_voce.pct >= _voce.prima ? 'var(--success)' : '#e05555'};">${_deltaTestoMM(_voce.pct - _voce.prima)} rispetto a ${escHtml(_meseLabelMM(_avDb.mesePrima))}</span>` : '';
+        _eserciziHtml = `<div style="display:flex;flex-direction:column;gap:5px;min-width:170px;" id="dbes-${d.id}">
             <span style="font-size:0.74rem;font-weight:600;line-height:1.25;">${escHtml(_corsoAtto)}</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <input type="number" min="0" max="100" step="5" inputmode="numeric" class="td-input db-esercizi-input"
-                id="dbes-${d.id}" value="${_haValore ? _pc : ''}" placeholder="0"
-                data-dbid="${escHtml(d.id)}" data-corso="${escHtml(_corsoAtto)}" data-ed="${escHtml(edizioneSelezionata)}"
-                onchange="setEserciziCorso(this)" aria-label="Percentuale esercizi svolti di ${escHtml(_corsoAtto)}"
-                style="width:64px;text-align:right;padding:4px 6px;">
-              <span style="font-size:0.78rem;color:var(--testo-muted);">%</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${_campoAvanzamentoMM(d, _tr, _tr ? _tr.nomeCorso : _corsoAtto, edizioneSelezionata, _tr ? d.corsiTracciati.indexOf(_tr) : null, false)}
+              <strong style="font-size:0.8rem;color:${_pc >= 100 ? 'var(--success)' : 'var(--accento)'};">${Math.round(_pc)}%</strong>
             </div>
+            ${_delta}
             <div style="height:4px;border-radius:2px;background:rgba(255,255,255,0.08);overflow:hidden;">
               <div style="height:100%;width:${_pc}%;background:${_pc >= 100 ? 'var(--success)' : 'var(--accento)'};"></div>
             </div>
@@ -6706,27 +6715,21 @@ function renderCorsiPanel(d, idx, edizioneSelezionata) {
   let listitems = '';
   corsi.forEach((c, ci) => {
     listitems += `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
-      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:170px;">
         <input type="checkbox" ${c.completato ? 'checked' : ''}
           onchange="toggleCorsoCompletato('${d.id}',${ci},this.checked)"
           style="accent-color:var(--accento);width:14px;height:14px;">
         <span style="font-size:0.8rem;${c.completato ? 'text-decoration:line-through;color:var(--testo-muted);' : ''}">${escHtml(c.nomeCorso || '')}</span>
       </label>
-      <span style="display:flex;align-items:center;gap:3px;">
-        <input type="number" min="0" max="100" step="5" inputmode="numeric" class="td-input"
-          value="${(c.completato || (c.percentuale !== undefined && c.percentuale !== '')) ? _percTracciatoMM(c) : ''}" placeholder="0"
-          data-dbid="${escHtml(d.id)}" data-corso="${escHtml(c.nomeCorso || '')}" data-ed="${escHtml(c.edizione || '')}" data-ci="${ci}"
-          onchange="setEserciziCorso(this)" aria-label="Percentuale esercizi svolti"
-          style="width:54px;text-align:right;padding:3px 5px;font-size:0.75rem;">
-        <span style="font-size:0.72rem;color:var(--testo-muted);">%</span>
-      </span>
+      ${_campoAvanzamentoMM(d, c, c.nomeCorso || '', c.edizione || '', ci, true)}
+      <strong style="font-size:0.72rem;min-width:32px;text-align:right;color:${_percTracciatoMM(c) >= 100 ? 'var(--success)' : 'var(--accento)'};">${Math.round(_percTracciatoMM(c))}%</strong>
       <span style="font-size:0.72rem;color:var(--testo-muted);white-space:nowrap;">${escHtml(c.edizione || '')}</span>
       <button class="btn btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="removeCorsoTracciato('${d.id}',${ci})">✕</button>
     </div>`;
   });
   if (!listitems) listitems = `<div style="font-size:0.78rem;color:var(--testo-muted);padding:6px 0;font-style:italic;">Nessun corso tracciato.</div>`;
 
-  return `<div style="background:rgba(8,35,91,0.6);border:1px solid var(--card-border);border-radius:8px;padding:12px 14px;min-width:380px;">
+  return `<div style="background:rgba(8,35,91,0.6);border:1px solid var(--card-border);border-radius:8px;padding:12px 14px;min-width:440px;">
     ${listitems}
     <div style="display:flex;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;">
       <select id="new-corso-sel-${d.id}" aria-label="Corso da aggiungere"
@@ -6807,10 +6810,11 @@ function toggleCorsoCompletato(debriefingId, corsoIdx, val) {
   const d = state.debriefing.find(x => x.id === debriefingId);
   if (!d || !d.corsiTracciati || !d.corsiTracciati[corsoIdx]) return;
   const c = d.corsiTracciati[corsoIdx];
-  c.completato = val;
-  // la spunta "completato" e la percentuale di esercizi restano coerenti
-  if (val) c.percentuale = 100;
-  else if (parseFloat(c.percentuale) >= 100) c.percentuale = 0;
+  // la spunta "completato" e l'avanzamento restano coerenti (e il dato finisce nello storico mensile)
+  const tot = _totEserciziMM(c.nomeCorso);
+  if (val) _registraAvanzamentoMM(c, tot > 0 ? tot : null, 100, c.edizione);
+  else if (_percTracciatoMM(c) >= 100) { c.completato = false; _registraAvanzamentoMM(c, tot > 0 ? 0 : null, 0, c.edizione); }
+  else c.completato = false;
   save();
   renderDebriefing();
 }
@@ -7564,6 +7568,10 @@ function printInventario() {
 
 <!-- ===== PAGE 7: DEBRIEFING ===== -->
 <div class="page" id="page-debriefing">
+</div>
+
+<!-- ===== PAGE: MANUALI (esercizi totali per l'avanzamento di studio) ===== -->
+<div class="page" id="page-manuali">
 </div>
 
 <!-- ===== PAGE 9: STATISTICHE (aziendali + personali, 2026-12-08) ===== -->
@@ -10223,44 +10231,120 @@ function _chiaveMM(nome, cognome, azienda) {
 function _presenteMM(isc) { return !!(isc.presenza || isc.presenzaG1 || isc.presenzaG2); }
 function _edMM(isc) { return isc.edition || isc.edizione || ''; }
 
-// Percentuale di esercizi svolti di un corso tracciato nel Debriefing (spuntato come completato = 100%)
+// ===== AVANZAMENTO DI STUDIO DEI MANUALI =====
+// state.manuali = { 'Nome manuale': { esercizi: N } }  (esercizi totali, pagina Manuali)
+// corsiTracciati[] (Debriefing): esercizio (n. raggiunto), percentuale, completato,
+//   storico: [{ mese:'AAAA-MM'|null, data:'AAAA-MM-GG'|null, esercizio, pct, edizione, origine? }]
+// I dati inseriti prima di questa struttura restano e diventano la voce "precedente" dello storico.
+var _MESI_LUNGHI_MM = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+function _normMM(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+function _meseLabelMM(m) { if (!m) return ''; var p = m.split('-'); return _MESI_LUNGHI_MM[parseInt(p[1], 10) - 1] + ' ' + p[0]; }
+function _mesePrimaMM(m) { var p = m.split('-'), a = parseInt(p[0], 10), n = parseInt(p[1], 10) - 1; if (n < 1) { n = 12; a--; } return a + '-' + (n < 10 ? '0' + n : n); }
+
+// Esercizi totali di un manuale (0 = non impostati)
+function _totEserciziMM(nomeCorso) {
+  var m = state.manuali || {}, n = _normMM(nomeCorso), tot = 0;
+  Object.keys(m).some(function(k) { if (_normMM(k) === n) { tot = parseInt(m[k] && m[k].esercizi, 10) || 0; return true; } return false; });
+  return tot;
+}
+function _pctDaEsercizioMM(es, tot) { return Math.max(0, Math.min(100, Math.round(es / tot * 100))); }
+// Percentuale attuale di un corso tracciato
 function _percTracciatoMM(c) {
   if (!c) return 0;
   if (c.completato) return 100;
+  var tot = _totEserciziMM(c.nomeCorso), es = parseFloat(c.esercizio);
+  if (tot > 0 && !isNaN(es)) return _pctDaEsercizioMM(es, tot);
   var p = parseFloat(c.percentuale);
   return isNaN(p) ? 0 : Math.max(0, Math.min(100, p));
 }
-// Avanzamento di studio di una persona: { 'Nome corso': { pct, edizione } }
-// Fonte: le percentuali di esercizi segnate nel Debriefing. I corsi seguiti in aula (Iscritti, presente)
-// senza percentuale compaiono come iniziati a 0%: la presenza da sola non completa il manuale.
-function _avanzamentoCorsiMM(nome, cognome, azienda) {
-  var key = _chiaveMM(nome, cognome, azienda), out = {};
-  var dRec = (state.debriefing || []).find(function(d) { return _iscKeyMM(d) === key; });
-  if (dRec && Array.isArray(dRec.corsiTracciati)) dRec.corsiTracciati.forEach(function(c) {
-    if (!c || !c.nomeCorso) return;
-    var p = _percTracciatoMM(c), prima = out[c.nomeCorso];
-    if (!prima || p > prima.pct) out[c.nomeCorso] = { pct: p, edizione: c.edizione || '' };
-  });
-  (state.iscritti || []).forEach(function(isc) {
-    if (_iscKeyMM(isc) === key && _presenteMM(isc) && isc.corso && !out[isc.corso]) out[isc.corso] = { pct: 0, edizione: _edMM(isc) };
-  });
-  return out;
+// Percentuale di una voce dello storico
+function _pctVoceMM(v, nomeCorso) {
+  var tot = _totEserciziMM(nomeCorso), es = parseFloat(v && v.esercizio);
+  if (tot > 0 && !isNaN(es)) return _pctDaEsercizioMM(es, tot);
+  var p = parseFloat(v && v.pct);
+  return isNaN(p) ? 0 : Math.max(0, Math.min(100, p));
 }
-// Media dell'avanzamento sui corsi impostati nel portale (0-100)
+
+// Trascrive i dati del Debriefing inseriti prima della nuova struttura (non cancella nulla)
+function migraAvanzamentoStudioMM() {
+  var cambiati = 0;
+  (state.debriefing || []).forEach(function(d) {
+    (d.corsiTracciati || []).forEach(function(c) {
+      if (!c || Array.isArray(c.storico)) return;
+      c.storico = [];
+      var p = parseFloat(c.percentuale);
+      var pct = c.completato ? 100 : (isNaN(p) ? 0 : Math.max(0, Math.min(100, p)));
+      if (c.completato || pct > 0) c.storico.push({ mese: null, data: null, esercizio: null, pct: pct, edizione: c.edizione || '', origine: 'precedente' });
+      cambiati++;
+    });
+  });
+  if (cambiati > 0) { save(); console.log('[MBS Manager] Avanzamento studio: ' + cambiati + ' corsi del Debriefing trascritti nel nuovo formato.'); }
+}
+
+// Salva un nuovo dato di avanzamento: una voce per mese (nello stesso mese l'ultima sostituisce la precedente)
+function _registraAvanzamentoMM(c, esercizio, pct, edizione) {
+  var oggi = new Date();
+  var mm = oggi.getMonth() + 1, gg = oggi.getDate();
+  var mese = oggi.getFullYear() + '-' + (mm < 10 ? '0' + mm : mm);
+  var data = mese + '-' + (gg < 10 ? '0' + gg : gg);
+  if (!Array.isArray(c.storico)) c.storico = [];
+  var voce = { mese: mese, data: data, esercizio: (esercizio === null || isNaN(esercizio)) ? null : esercizio, pct: pct, edizione: edizione || c.edizione || '' };
+  var ultima = c.storico[c.storico.length - 1];
+  if (ultima && ultima.mese === mese) c.storico[c.storico.length - 1] = voce; else c.storico.push(voce);
+  c.esercizio = voce.esercizio;
+  c.percentuale = pct;
+  c.completato = pct >= 100;
+}
+
+// Avanzamento di una persona: { corsi: { 'Nome': { pct, prima, esercizio, tot, edizione } }, mese, mesePrima }
+// "prima" = valore all'ultimo dato salvato prima del mese più recente (per il confronto col mese precedente)
+function _avanzamentoCorsiMM(nome, cognome, azienda) {
+  var key = _chiaveMM(nome, cognome, azienda), corsi = {}, mese = null;
+  var dRec = (state.debriefing || []).find(function(d) { return _iscKeyMM(d) === key; });
+  var tracciati = (dRec && Array.isArray(dRec.corsiTracciati)) ? dRec.corsiTracciati.filter(function(c) { return c && c.nomeCorso; }) : [];
+  tracciati.forEach(function(c) { (c.storico || []).forEach(function(v) { if (v && v.mese && (!mese || v.mese > mese)) mese = v.mese; }); });
+  tracciati.forEach(function(c) {
+    var ora = _percTracciatoMM(c), st = c.storico || [], prima = ora;
+    if (mese) {
+      var nelMese = st.some(function(v) { return v && v.mese === mese; });
+      var prec = st.filter(function(v) { return v && (!v.mese || v.mese < mese); });
+      prima = prec.length ? _pctVoceMM(prec[prec.length - 1], c.nomeCorso) : (nelMese ? 0 : ora);
+    }
+    var gia = corsi[c.nomeCorso];
+    if (!gia || ora > gia.pct) {
+      var es = parseFloat(c.esercizio);
+      corsi[c.nomeCorso] = { pct: ora, prima: prima, esercizio: isNaN(es) ? null : es, tot: _totEserciziMM(c.nomeCorso), edizione: c.edizione || '' };
+    }
+  });
+  // corsi seguiti in aula senza dati: iniziati a 0% (la presenza da sola non completa il manuale)
+  (state.iscritti || []).forEach(function(isc) {
+    if (_iscKeyMM(isc) !== key || !_presenteMM(isc) || !isc.corso) return;
+    var gia = Object.keys(corsi).some(function(k) { return _normMM(k) === _normMM(isc.corso); });
+    if (!gia) corsi[isc.corso] = { pct: 0, prima: 0, esercizio: null, tot: _totEserciziMM(isc.corso), edizione: _edMM(isc) };
+  });
+  return { corsi: corsi, mese: mese, mesePrima: mese ? _mesePrimaMM(mese) : null };
+}
+function _voceAvMM(av, nomeCorso) {
+  if (av.corsi[nomeCorso]) return av.corsi[nomeCorso];
+  var n = _normMM(nomeCorso), k = Object.keys(av.corsi).find(function(x) { return _normMM(x) === n; });
+  return k ? av.corsi[k] : null;
+}
+// Media sui manuali impostati: { ora, prima }
 function _mediaAvanzamentoMM(av) {
   var tutti = state.corsi || [];
-  if (!tutti.length) return 0;
-  var somma = 0;
-  tutti.forEach(function(c) { somma += av[c] ? av[c].pct : 0; });
-  return somma / tutti.length;
+  if (!tutti.length) return { ora: 0, prima: 0 };
+  var so = 0, sp = 0;
+  tutti.forEach(function(c) { var v = _voceAvMM(av, c); if (v) { so += v.pct; sp += v.prima; } });
+  return { ora: so / tutti.length, prima: sp / tutti.length };
 }
-// Corsi completati = esercizi al 100%
 function _corsiCompletatiSetMM(nome, cognome, azienda) {
   var av = _avanzamentoCorsiMM(nome, cognome, azienda), fatti = new Set();
-  Object.keys(av).forEach(function(c) { if (av[c].pct >= 100) fatti.add(c); });
+  Object.keys(av.corsi).forEach(function(c) { if (av.corsi[c].pct >= 100) fatti.add(c); });
   return fatti;
 }
-// Anello con la percentuale al centro (Debriefing)
+function _deltaTestoMM(delta) { var r = Math.round(delta); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r) + '%'; }
+
+// Anello con la percentuale al centro (Debriefing, Scheda cliente)
 function _anelloPctSvgMM(pct, size, sw) {
   size = size || 28; sw = sw || 3;
   var r = (size - sw) / 2, circ = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct)), dash = p / 100 * circ;
@@ -10272,25 +10356,113 @@ function _anelloPctSvgMM(pct, size, sw) {
     + '</svg>';
 }
 
-// Debriefing: segna la % di esercizi svolti di un corso (crea la riga del corso se non c'è ancora)
+// Campo di inserimento dell'avanzamento (Debriefing): numero di esercizio se il manuale ha gli esercizi totali, altrimenti %
+function _campoAvanzamentoMM(d, c, nomeCorso, edizione, ci, compatto) {
+  var tot = _totEserciziMM(nomeCorso);
+  var es = c ? parseFloat(c.esercizio) : NaN;
+  var haPct = !!(c && (c.completato || (c.percentuale !== undefined && c.percentuale !== '' && c.percentuale !== null)));
+  var attr = ' data-dbid="' + escHtml(d.id) + '" data-corso="' + escHtml(nomeCorso) + '" data-ed="' + escHtml(edizione || '') + '"' + (ci !== null && ci !== undefined ? ' data-ci="' + ci + '"' : '');
+  var w = compatto ? 50 : 60, fs = compatto ? '0.75rem' : '0.8rem';
+  if (tot > 0) {
+    var val = !isNaN(es) ? es : (c && c.completato ? tot : '');
+    return '<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:' + fs + ';color:var(--testo-muted);">'
+      + (compatto ? '' : 'Es. n°')
+      + '<input type="number" min="0" max="' + tot + '" step="1" inputmode="numeric" class="td-input" value="' + val + '" placeholder="0" data-tipo="es"' + attr
+      + ' onchange="setEserciziCorso(this)" aria-label="Esercizio raggiunto di ' + escHtml(nomeCorso) + '" style="width:' + w + 'px;text-align:right;padding:3px 5px;font-size:' + fs + ';">'
+      + 'di ' + tot + '</span>';
+  }
+  return '<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:' + fs + ';color:var(--testo-muted);">'
+    + '<input type="number" min="0" max="100" step="5" inputmode="numeric" class="td-input" value="' + (haPct ? _percTracciatoMM(c) : '') + '" placeholder="0" data-tipo="pct"' + attr
+    + ' onchange="setEserciziCorso(this)" aria-label="Percentuale esercizi svolti di ' + escHtml(nomeCorso) + '" style="width:' + w + 'px;text-align:right;padding:3px 5px;font-size:' + fs + ';">%'
+    + (compatto ? '' : ' <button class="scheda-link" style="font-size:0.7rem;" onclick="showPage(\'manuali\')" title="Imposta gli esercizi totali del manuale">imposta esercizi totali</button>')
+    + '</span>';
+}
+
+// Debriefing: salva l'esercizio raggiunto (o la %) di un corso; crea la riga del corso se non c'è ancora
 function setEserciziCorso(input) {
   var d = (state.debriefing || []).find(function(x) { return x.id === input.dataset.dbid; });
   if (!d) return;
-  var v = parseFloat(String(input.value).replace(',', '.'));
-  if (isNaN(v)) v = 0;
-  v = Math.max(0, Math.min(100, Math.round(v)));
   if (!Array.isArray(d.corsiTracciati)) d.corsiTracciati = [];
   var corso = input.dataset.corso, ed = input.dataset.ed || '';
-  var norm = function(s) { return String(s || '').trim().toLowerCase(); };
   var idx = input.dataset.ci !== undefined && input.dataset.ci !== '' ? parseInt(input.dataset.ci, 10) : -1;
   var c = idx >= 0 ? d.corsiTracciati[idx] : null;
-  if (!c) c = d.corsiTracciati.find(function(x) { return x && norm(x.nomeCorso) === norm(corso) && (x.edizione || '') === ed; })
-        || d.corsiTracciati.find(function(x) { return x && norm(x.nomeCorso) === norm(corso); });
-  if (!c) { c = { id: uid(), nomeCorso: corso, completato: false, edizione: ed }; d.corsiTracciati.push(c); }
-  c.percentuale = v;
-  c.completato = v >= 100;
+  if (!c) c = d.corsiTracciati.find(function(x) { return x && _normMM(x.nomeCorso) === _normMM(corso) && (x.edizione || '') === ed; })
+        || d.corsiTracciati.find(function(x) { return x && _normMM(x.nomeCorso) === _normMM(corso); });
+  if (!c) { c = { id: uid(), nomeCorso: corso, completato: false, edizione: ed, storico: [] }; d.corsiTracciati.push(c); }
+  var v = parseFloat(String(input.value).replace(',', '.'));
+  if (isNaN(v)) v = 0;
+  var tot = _totEserciziMM(c.nomeCorso);
+  if (input.dataset.tipo === 'es' && tot > 0) {
+    v = Math.max(0, Math.min(tot, Math.round(v)));
+    _registraAvanzamentoMM(c, v, _pctDaEsercizioMM(v, tot), ed);
+  } else {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    _registraAvanzamentoMM(c, null, v, ed);
+  }
   save();
   renderDebriefing();
+}
+
+// ===== PAGINA MANUALI: esercizi totali di ogni manuale =====
+function renderManuali() {
+  var el = document.getElementById('page-manuali');
+  if (!el) return;
+  if (!state.manuali) state.manuali = {};
+  var tutti = state.corsi || [];
+  // quante persone lo stanno studiando / l'hanno completato
+  var conta = {};
+  (state.debriefing || []).forEach(function(d) {
+    var av = _avanzamentoCorsiMM(d.nome || '', d.cognome || '', d.azienda || '');
+    tutti.forEach(function(c) {
+      var v = _voceAvMM(av, c); if (!v) return;
+      if (!conta[c]) conta[c] = { studio: 0, fatti: 0 };
+      if (v.pct >= 100) conta[c].fatti++; else if (v.pct > 0) conta[c].studio++;
+    });
+  });
+  var righe = tutti.length ? tutti.map(function(c, i) {
+    var tot = _totEserciziMM(c), k = conta[c] || { studio: 0, fatti: 0 };
+    return '<tr>'
+      + '<td style="font-weight:600;">' + escHtml(c) + '</td>'
+      + '<td><input type="number" min="0" step="1" inputmode="numeric" class="td-input" value="' + (tot || '') + '" placeholder="es. 30" data-ci="' + i + '"'
+      + ' onchange="setEserciziTotali(this)" aria-label="Esercizi totali di ' + escHtml(c) + '" style="width:100px;text-align:right;"></td>'
+      + '<td style="color:var(--testo-muted);">' + (tot ? '' : '<span style="color:#e0a040;">Da impostare</span>') + '</td>'
+      + '<td style="text-align:center;">' + k.studio + '</td>'
+      + '<td style="text-align:center;">' + k.fatti + '</td>'
+      + '</tr>';
+  }).join('') : '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--testo-muted);font-style:italic;">Nessun manuale. Aggiungilo qui sotto.</td></tr>';
+  el.innerHTML = '<div class="section-wrap">'
+    + '<div class="section-header"><div><div class="section-title">&#128218; <span>Manuali</span></div>'
+    + '<div class="section-subtitle">Esercizi totali di ogni manuale: nel Debriefing scrivi a che esercizio è arrivato il cliente e la percentuale si calcola da sola</div></div></div>'
+    + '<div class="table-wrap"><div class="table-scroll"><table style="min-width:640px;"><thead><tr>'
+    + '<th>Manuale</th><th>Esercizi totali</th><th></th><th style="text-align:center;">In studio</th><th style="text-align:center;">Completato da</th>'
+    + '</tr></thead><tbody>' + righe + '</tbody></table></div></div>'
+    + '<div style="display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap;">'
+    + '<input type="text" id="manuali-nuovo" class="corso-add-input" placeholder="Nuovo manuale..." onkeydown="if(event.key===\'Enter\')aggiungiManuale()" style="min-width:260px;">'
+    + '<button class="btn btn-outline" onclick="aggiungiManuale()">+ Aggiungi manuale</button>'
+    + '<span style="font-size:0.75rem;color:var(--testo-muted);">È lo stesso elenco dei corsi di Iscritti e Debriefing.</span>'
+    + '</div></div>';
+}
+function setEserciziTotali(input) {
+  var nome = (state.corsi || [])[parseInt(input.dataset.ci, 10)];
+  if (!nome) return;
+  if (!state.manuali) state.manuali = {};
+  var n = parseInt(input.value, 10);
+  if (isNaN(n) || n < 0) n = 0;
+  state.manuali[nome] = Object.assign({}, state.manuali[nome] || {}, { esercizi: n });
+  save();
+  renderManuali();
+  toast(n ? 'Esercizi totali di "' + nome + '": ' + n : 'Esercizi totali tolti per "' + nome + '"');
+}
+function aggiungiManuale() {
+  var inp = document.getElementById('manuali-nuovo');
+  var val = inp ? inp.value.trim() : '';
+  if (!val) return;
+  if ((state.corsi || []).some(function(c) { return _normMM(c) === _normMM(val); })) { toast('Manuale già presente'); return; }
+  state.corsi.push(val);
+  save();
+  if (typeof renderCorsiTags === 'function') renderCorsiTags();
+  renderManuali();
+  toast('Manuale aggiunto: ' + val);
 }
 
 function _anelloSvgMM(nFatti, totale, size, sw) {
@@ -10392,34 +10564,32 @@ function _apriSchedaCliente(nome, cognome, azienda, consulente) {
   var MESI_N = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
   var vuoto = function(t) { return '<span style="color:var(--testo-muted);font-size:0.82rem;">' + t + '</span>'; };
 
-  // Corsi
-  var fattiSet = _corsiCompletatiSetMM(nome, cognome, azienda);
+  // Corsi: avanzamento di studio (esercizi) e confronto con il mese precedente
   var tuttiCorsi = state.corsi || [];
-  var nFatti = Array.from(fattiSet).filter(function(c) { return tuttiCorsi.indexOf(c) >= 0; }).length;
-  var totCorsi = tuttiCorsi.length;
-  var extra = Array.from(fattiSet).filter(function(c) { return tuttiCorsi.indexOf(c) < 0; });
   var dRec = (state.debriefing || []).find(function(d) { return _iscKeyMM(d) === key; });
-  var avCorsi = _avanzamentoCorsiMM(nome, cognome, azienda);
-  var corsiEdMap = {};
-  Object.keys(avCorsi).forEach(function(c) { corsiEdMap[c] = avCorsi[c].edizione || ''; });
-  extra = Object.keys(avCorsi).filter(function(c) { return tuttiCorsi.indexOf(c) < 0; });
+  var avTutto = _avanzamentoCorsiMM(nome, cognome, azienda), avCorsi = avTutto.corsi;
+  var mediaAv = _mediaAvanzamentoMM(avTutto);
+  var nFatti = tuttiCorsi.filter(function(c) { var v = _voceAvMM(avTutto, c); return v && v.pct >= 100; }).length;
+  var totCorsi = tuttiCorsi.length;
+  var extra = Object.keys(avCorsi).filter(function(c) { return !tuttiCorsi.some(function(t) { return _normMM(t) === _normMM(c); }) && avCorsi[c].pct > 0; });
   var spunta = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
   var cerchio = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
-  var corsiHtml = tuttiCorsi.map(function(c) {
-    var pc = avCorsi[c] ? avCorsi[c].pct : 0, fatto = pc >= 100, ed = corsiEdMap[c] || '';
+  var rigaCorso = function(c, v, isExtra) {
+    var pc = v ? v.pct : 0, fatto = pc >= 100, ed = v ? v.edizione : '';
+    var dettaglio = v && v.tot > 0 && v.esercizio !== null ? 'es. ' + v.esercizio + ' di ' + v.tot : '';
+    var delta = v && avTutto.mese && Math.round(v.pct - v.prima) !== 0 ? '<span style="font-size:0.68rem;color:' + (v.pct >= v.prima ? '#3dbf8a' : '#e05555') + ';white-space:nowrap;">' + _deltaTestoMM(v.pct - v.prima) + '</span>' : '';
+    var colNome = isExtra ? '#d4a843' : (pc > 0 ? 'inherit' : 'var(--testo-muted)');
     return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);">'
-      + '<span style="min-width:16px;line-height:1;color:' + (fatto ? '#3dbf8a' : 'rgba(255,255,255,0.2)') + ';">' + (fatto ? spunta : cerchio) + '</span>'
-      + '<span style="font-size:0.8rem;flex:1;' + (pc > 0 ? '' : 'color:var(--testo-muted);') + '">' + escHtml(c) + '</span>'
-      + '<span style="font-size:0.74rem;font-weight:700;min-width:36px;text-align:right;color:' + (fatto ? '#3dbf8a' : pc > 0 ? 'var(--accento)' : 'var(--testo-muted)') + ';">' + Math.round(pc) + '%</span>'
+      + '<span style="min-width:16px;line-height:1;color:' + (isExtra ? '#d4a843' : fatto ? '#3dbf8a' : 'rgba(255,255,255,0.2)') + ';">' + (fatto ? spunta : cerchio) + '</span>'
+      + '<span style="font-size:0.8rem;flex:1;color:' + colNome + ';">' + escHtml(c) + (isExtra ? ' <span style="font-size:0.68rem;opacity:0.6;">(extra)</span>' : '')
+      + (dettaglio ? ' <span style="font-size:0.68rem;color:var(--testo-muted);">· ' + dettaglio + '</span>' : '') + '</span>'
+      + delta
+      + '<span style="font-size:0.74rem;font-weight:700;min-width:36px;text-align:right;color:' + (isExtra ? '#d4a843' : fatto ? '#3dbf8a' : pc > 0 ? 'var(--accento)' : 'var(--testo-muted)') + ';">' + Math.round(pc) + '%</span>'
       + (ed ? '<span style="font-size:0.68rem;color:var(--testo-muted);white-space:nowrap;">' + escHtml(ed) + '</span>' : '')
       + '</div>';
-  }).join('') + extra.map(function(c) {
-    var pc = avCorsi[c].pct;
-    return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);">'
-      + '<span style="min-width:16px;line-height:1;color:#d4a843;">' + (pc >= 100 ? spunta : cerchio) + '</span>'
-      + '<span style="font-size:0.8rem;flex:1;color:#d4a843;">' + escHtml(c) + ' <span style="font-size:0.68rem;opacity:0.6;">(extra)</span></span>'
-      + '<span style="font-size:0.74rem;font-weight:700;min-width:36px;text-align:right;color:#d4a843;">' + Math.round(pc) + '%</span></div>';
-  }).join('');
+  };
+  var corsiHtml = tuttiCorsi.map(function(c) { return rigaCorso(c, _voceAvMM(avTutto, c), false); }).join('')
+    + extra.map(function(c) { return rigaCorso(c, avCorsi[c], true); }).join('');
   if (!corsiHtml) corsiHtml = vuoto('Nessun corso impostato nel portale.');
 
   // Presenze per edizione (anche le edizioni in cui era iscritto ma assente)
@@ -10516,8 +10686,9 @@ function _apriSchedaCliente(nome, cognome, azienda, consulente) {
     + '</div></div>'
     + '<div class="scheda-griglia">'
     + '<div class="scheda-sezione"><div class="scheda-sezione-title">Avanzamento corsi</div>'
-    + '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">' + _anelloPctSvgMM(_mediaAvanzamentoMM(avCorsi), 60, 6)
+    + '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">' + _anelloPctSvgMM(mediaAv.ora, 60, 6)
     + '<div><div style="font-size:1.1rem;font-weight:700;">' + nFatti + ' / ' + totCorsi + '</div><div style="font-size:0.75rem;color:var(--testo-muted);">corsi completati · avanzamento medio esercizi</div>'
+    + (avTutto.mese && Math.round(mediaAv.ora - mediaAv.prima) !== 0 ? '<div style="font-size:0.72rem;margin-top:3px;color:' + (mediaAv.ora >= mediaAv.prima ? '#3dbf8a' : '#e05555') + ';">' + _deltaTestoMM(mediaAv.ora - mediaAv.prima) + ' rispetto a ' + _meseLabelMM(avTutto.mesePrima) + '</div>' : '')
     + (extra.length ? '<div style="font-size:0.72rem;color:#d4a843;margin-top:3px;">+ ' + extra.length + ' extra</div>' : '') + '</div></div>'
     + '<div style="max-height:220px;overflow-y:auto;">' + corsiHtml + '</div></div>'
     + '<div class="scheda-sezione"><div class="scheda-sezione-title">Presenze per edizione</div><div style="max-height:280px;overflow-y:auto;">' + presenzeHtml + '</div></div>'
@@ -10712,7 +10883,7 @@ function sccCostruisciPagine(d) {
   var anniFat = Object.keys(d.fatturato || {}).filter(function(a) { return (d.fatturato[a] || []).some(function(x) { return x !== null; }); }).sort();
   var boxFat = anniFat.length
     ? '<div class="box chart-large">' + sccGrafico(d.fatturato, anniFat, 690, 262, 1, function(x) { return sccNum(x); }, function(x) { return '€ ' + sccNum(x); }) + '</div>'
-    : vuoto('chart-large', 'Nessun dato di fatturato inserito per l\'azienda<br>(portale, pagina Statistiche)');
+    : vuoto('chart-large', '');   // senza dati mensili il riquadro resta vuoto, da compilare a mano
 
   // --- Statistica principale = la prima con valori, altrimenti la prima inserita
   var stats = d.stats || [];
@@ -10746,7 +10917,7 @@ function sccCostruisciPagine(d) {
     boxSt = '<div class="box box-text" style="padding-top:20px"><span class="tag">Testo</span>'
       + '<div class="stat-nome">' + sccEsc(_sccTaglia(princ.st.nome || 'Statistica senza nome', 70)) + '</div>'
       + (u ? '<div class="stat-valore">' + _fmtValoreMM(u.valore, tipo) + '</div><div class="stat-quando">Ultimo valore inserito · ' + MESI_N[u.mese] + ' ' + u.anno + '</div>' + varHtml
-           : '<div class="testo-ph">Nessun valore mensile inserito</div>')
+           : '')
       + (altre.length ? '<div class="stat-altre">Altre statistiche — ' + altre.join(' · ') + '</div>' : '')
       + '</div>';
   } else {
@@ -10764,7 +10935,7 @@ function sccCostruisciPagine(d) {
     boxAnd = '<div class="box chart-medium">' + sccGrafico(princ.valori, anni2, 690, 218, 2,
       function(x) { return _fmtValoreMM(x, tipoP); }, function(x) { return _fmtValoreMM(x, tipoP); }) + '</div>';
   } else {
-    boxAnd = vuoto('chart-medium', 'Nessun valore mensile della statistica personale<br>(portale, pagina Statistiche)');
+    boxAnd = vuoto('chart-medium', '');
   }
   var titoloAnd = 'Andamento statistiche personali' + (princ && anniSt.length && princ.st.nome ? ' — ' + sccEsc(_sccTaglia(princ.st.nome, 50)) : '');
 
@@ -10790,15 +10961,24 @@ function sccCostruisciPagine(d) {
     var righe = Math.ceil(corsi.length / 2);
     var anello = righe <= 6 ? 44 : righe <= 9 ? 34 : 26;
     var gap = righe <= 6 ? 14 : righe <= 9 ? 9 : 5;
-    var media = corsi.reduce(function(s, c) { return s + (c.pct || 0); }, 0) / corsi.length;
-    studio = '<div class="study-box"><div class="study-sintesi">Materiali completati: <b>' + nFatti + ' su ' + corsi.length + '</b> · Avanzamento medio esercizi: <b>' + Math.round(media) + '%</b></div>'
+    var media = d.avMedia !== undefined ? d.avMedia : corsi.reduce(function(s, c) { return s + (c.pct || 0); }, 0) / corsi.length;
+    var confronta = !!d.avMese;
+    var dMedia = confronta ? Math.round(media - d.avMediaPrima) : 0;
+    var meseP = confronta ? _meseLabelMM(d.avMesePrima) : '';
+    var varHtml = function(delta) { return '<span class="' + (delta >= 0 ? 'su' : 'giu') + '" style="font-weight:700">' + _deltaTestoMM(delta) + '</span>'; };
+    studio = '<div class="study-box"><div class="study-sintesi">Materiali completati: <b>' + nFatti + ' su ' + corsi.length + '</b> · Avanzamento medio esercizi: <b>' + Math.round(media) + '%</b>'
+      + (confronta ? ' · ' + (dMedia !== 0 ? varHtml(dMedia) + ' rispetto a ' + sccEsc(meseP) : 'invariato rispetto a ' + sccEsc(meseP)) : '') + '</div>'
       + '<div class="study-grid" style="grid-template-rows:repeat(' + righe + ',auto);row-gap:' + gap + 'px">'
       + corsi.map(function(c) {
           var pc = c.pct !== undefined ? c.pct : (c.fatto ? 100 : 0);
-          var stato = c.fatto ? 'Completato' : pc > 0 ? 'In corso' : '';
+          var parti = [];
+          if (c.fatto) parti.push('Completato' + (c.edizione ? ' · ' + sccEsc(c.edizione) : ''));
+          else if (pc > 0) parti.push(c.tot > 0 && c.esercizio !== null && c.esercizio !== undefined ? 'Esercizio ' + c.esercizio + ' di ' + c.tot : 'In corso' + (c.edizione ? ' · ' + sccEsc(c.edizione) : ''));
+          var dc = confronta && c.prima !== undefined ? Math.round(pc - c.prima) : 0;
+          if (dc !== 0) parti.push(varHtml(dc) + ' da ' + sccEsc(meseP));
           return '<div class="study-row">' + _sccAnelloPct(pc, anello)
             + '<div class="study-nome' + (c.fatto ? ' fatto' : '') + '">' + sccEsc(_sccTaglia(c.nome, 60))
-            + (stato ? '<span class="study-ed">' + stato + (c.edizione ? ' · ' + sccEsc(c.edizione) : '') + '</span>' : '') + '</div></div>';
+            + (parti.length ? '<span class="study-ed">' + parti.join(' · ') + '</span>' : '') + '</div></div>';
         }).join('')
       + '</div></div>';
   } else {
@@ -10907,9 +11087,15 @@ function sccDatiCartellina(nome, cognome, azienda) {
   // avanzamento di studio = % di esercizi svolti segnata nel Debriefing
   var av = _avanzamentoCorsiMM(nome, cognome, azienda);
   var tutti = state.corsi || [];
-  var voce = function(c) { var a = av[c] || { pct: 0, edizione: '' }; return { nome: c, pct: a.pct, fatto: a.pct >= 100, edizione: a.edizione || '' }; };
+  var voce = function(c) {
+    var a = _voceAvMM(av, c) || { pct: 0, prima: 0, esercizio: null, tot: _totEserciziMM(c), edizione: '' };
+    return { nome: c, pct: a.pct, prima: a.prima, esercizio: a.esercizio, tot: a.tot, fatto: a.pct >= 100, edizione: a.edizione || '' };
+  };
   var corsi = tutti.map(voce);
-  Object.keys(av).forEach(function(c) { if (tutti.indexOf(c) < 0 && av[c].pct > 0) corsi.push(voce(c)); });
+  Object.keys(av.corsi).forEach(function(c) {
+    if (!tutti.some(function(t) { return _normMM(t) === _normMM(c); }) && av.corsi[c].pct > 0) corsi.push(voce(c));
+  });
+  var media = _mediaAvanzamentoMM(av);
   var persona = _personaStatMM(nome, cognome, azienda);
   return {
     nome: ((nome || '') + ' ' + (cognome || '')).trim(),
@@ -10918,7 +11104,9 @@ function sccDatiCartellina(nome, cognome, azienda) {
     fatturato: _fatturatoPerAnnoMM(azienda),
     // solo statistiche valide (righe vuote o rovinate non devono bloccare il PDF)
     stats: ((persona && Array.isArray(persona.statistiche)) ? persona.statistiche : []).filter(function(st) { return st && typeof st === 'object'; }),
-    corsi: corsi
+    corsi: corsi,
+    // confronto con l'ultimo dato del mese precedente (null se non ci sono dati datati)
+    avMese: av.mese, avMesePrima: av.mesePrima, avMedia: media.ora, avMediaPrima: media.prima
   };
 }
 
