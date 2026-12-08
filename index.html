@@ -4086,6 +4086,8 @@ async function load() {
   if (_datiCaricati && typeof migraAvanzamentoStudioMM === 'function') migraAvanzamentoStudioMM();
   // ===== Sussidiario: numerazione progressiva delle sezioni salvata sui manuali =====
   if (_datiCaricati && typeof applicaSussidiarioMM === 'function') applicaSussidiarioMM();
+  // ===== Manuali nascosti di partenza nella scheda cartellina (Open-Day, Ruolo dell'amministrazione, Direzione-Rete Vendite) =====
+  if (_datiCaricati && typeof applicaNascostiCartellinaMM === 'function') applicaNascostiCartellinaMM();
 }
 
 function migratePersoneFromIscritti() {
@@ -10379,8 +10381,41 @@ function _voceAvMM(av, nomeCorso) {
   return k ? av.corsi[k] : null;
 }
 // Media sui manuali impostati: { ora, prima }
+// Manuale da mostrare nella Scheda cliente e nella cartellina? (casella "Nella cartellina" della pagina Manuali)
+function _inCartellinaMM(nomeCorso) {
+  var m = state.manuali || {}, n = _normMM(nomeCorso), vis = true;
+  Object.keys(m).some(function(k) { if (_normMM(k) === n) { vis = !(m[k] && m[k].nascostoCartellina); return true; } return false; });
+  return vis;
+}
+function _corsiCartellinaMM() { return (state.corsi || []).filter(_inCartellinaMM); }
+// Manuali nascosti dalla cartellina di partenza (richiesta di Lorenzo 2026-12-08): Open-Day, Il ruolo dell'amministrazione, Direzione-Rete Vendite.
+// Si applica una sola volta per manuale: dopo vale la scelta fatta nella pagina Manuali.
+var NASCOSTI_CARTELLINA_MM = ['openday', 'ruolodellamministrazione', 'retevendite'];
+function applicaNascostiCartellinaMM() {
+  if (!state.manuali) state.manuali = {};
+  var cambiati = 0;
+  (state.corsi || []).forEach(function(c) {
+    var l = _lettereMM(c);
+    if (!NASCOSTI_CARTELLINA_MM.some(function(k) { return l.indexOf(k) >= 0; })) return;
+    var m = state.manuali[c] || {};
+    if (m.nascostoCartellina !== undefined) return;
+    state.manuali[c] = Object.assign({}, m, { nascostoCartellina: true });
+    cambiati++;
+  });
+  if (cambiati) { save(); console.log('[MBS Manager] Cartellina: ' + cambiati + ' manuali nascosti di partenza.'); }
+}
+function setInCartellina(chk) {
+  var nome = (state.corsi || [])[parseInt(chk.dataset.ci, 10)];
+  if (!nome) return;
+  if (!state.manuali) state.manuali = {};
+  state.manuali[nome] = Object.assign({}, state.manuali[nome] || {}, { nascostoCartellina: !chk.checked });
+  save();
+  renderManuali();
+  toast('"' + nome + '" ' + (chk.checked ? 'compare' : 'non compare più') + ' nella scheda cartellina');
+}
+
 function _mediaAvanzamentoMM(av) {
-  var tutti = state.corsi || [];
+  var tutti = _corsiCartellinaMM();
   if (!tutti.length) return { ora: 0, prima: 0 };
   var so = 0, sp = 0;
   tutti.forEach(function(c) { var v = _voceAvMM(av, c); if (v) { so += v.pct; sp += v.prima; } });
@@ -10534,8 +10569,9 @@ function renderManuali() {
       + '<td style="text-align:center;font-weight:600;">' + (info.tot ? info.tot : '<span style="color:#e0a040;font-weight:400;">Da impostare</span>') + '</td>'
       + '<td style="text-align:center;">' + k.studio + '</td>'
       + '<td style="text-align:center;">' + k.fatti + '</td>'
+      + '<td style="text-align:center;"><input type="checkbox" data-ci="' + i + '"' + (_inCartellinaMM(c) ? ' checked' : '') + ' onchange="setInCartellina(this)" aria-label="Mostra ' + escHtml(c) + ' nella scheda cartellina" style="accent-color:var(--accento);width:16px;height:16px;cursor:pointer;"></td>'
       + '</tr>';
-  }).join('') : '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--testo-muted);font-style:italic;">Nessun manuale. Aggiungilo qui sotto.</td></tr>';
+  }).join('') : '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--testo-muted);font-style:italic;">Nessun manuale. Aggiungilo qui sotto.</td></tr>';
   // Riquadro Sussidiario: sezioni progressive e manuale del portale collegato
   var sus = (state.sussidiario && state.sussidiario.length ? state.sussidiario : SUSSIDIARIO_MM).map(function(s) {
     var collegati = tutti.filter(function(c) { var x = _sezioneSussidiarioMM(c); return x && x.sezione === s.sezione; });
@@ -10546,7 +10582,7 @@ function renderManuali() {
     + '<div class="section-header"><div><div class="section-title">&#128218; <span>Manuali</span></div>'
     + '<div class="section-subtitle">Numerazione degli esercizi di ogni manuale: nel Debriefing scrivi il numero di esercizio a cui è arrivato il cliente e la percentuale si calcola da sola</div></div></div>'
     + '<div class="table-wrap"><div class="table-scroll"><table style="min-width:720px;"><thead><tr>'
-    + '<th>Manuale</th><th>Dal n°</th><th>Al n°</th><th style="text-align:center;">Esercizi</th><th style="text-align:center;">In studio</th><th style="text-align:center;">Completato da</th>'
+    + '<th>Manuale</th><th>Dal n°</th><th>Al n°</th><th style="text-align:center;">Esercizi</th><th style="text-align:center;">In studio</th><th style="text-align:center;">Completato da</th><th style="text-align:center;">Nella cartellina</th>'
     + '</tr></thead><tbody>' + righe + '</tbody></table></div></div>'
     + '<div style="display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap;">'
     + '<input type="text" id="manuali-nuovo" class="corso-add-input" placeholder="Nuovo manuale..." onkeydown="if(event.key===\'Enter\')aggiungiManuale()" style="min-width:260px;">'
@@ -10685,13 +10721,13 @@ function _apriSchedaCliente(nome, cognome, azienda, consulente) {
   var vuoto = function(t) { return '<span style="color:var(--testo-muted);font-size:0.82rem;">' + t + '</span>'; };
 
   // Corsi: avanzamento di studio (esercizi) e confronto con il mese precedente
-  var tuttiCorsi = state.corsi || [];
+  var tuttiCorsi = _corsiCartellinaMM();   // solo i manuali da mostrare nella cartellina
   var dRec = (state.debriefing || []).find(function(d) { return _iscKeyMM(d) === key; });
   var avTutto = _avanzamentoCorsiMM(nome, cognome, azienda), avCorsi = avTutto.corsi;
   var mediaAv = _mediaAvanzamentoMM(avTutto);
   var nFatti = tuttiCorsi.filter(function(c) { var v = _voceAvMM(avTutto, c); return v && v.pct >= 100; }).length;
   var totCorsi = tuttiCorsi.length;
-  var extra = Object.keys(avCorsi).filter(function(c) { return !tuttiCorsi.some(function(t) { return _normMM(t) === _normMM(c); }) && avCorsi[c].pct > 0; });
+  var extra = Object.keys(avCorsi).filter(function(c) { return _inCartellinaMM(c) && !(state.corsi || []).some(function(t) { return _normMM(t) === _normMM(c); }) && avCorsi[c].pct > 0; });
   var spunta = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
   var cerchio = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
   var rigaCorso = function(c, v, isExtra) {
@@ -11206,14 +11242,14 @@ function sccNomeFile(nomeCompleto) {
 function sccDatiCartellina(nome, cognome, azienda) {
   // avanzamento di studio = % di esercizi svolti segnata nel Debriefing
   var av = _avanzamentoCorsiMM(nome, cognome, azienda);
-  var tutti = state.corsi || [];
+  var tutti = _corsiCartellinaMM();   // solo i manuali da mostrare nella cartellina
   var voce = function(c) {
     var a = _voceAvMM(av, c) || { pct: 0, prima: 0, esercizio: null, tot: _totEserciziMM(c), edizione: '' };
     return { nome: c, pct: a.pct, prima: a.prima, esercizio: a.esercizio, tot: a.tot, fatto: a.pct >= 100, edizione: a.edizione || '' };
   };
   var corsi = tutti.map(voce);
   Object.keys(av.corsi).forEach(function(c) {
-    if (!tutti.some(function(t) { return _normMM(t) === _normMM(c); }) && av.corsi[c].pct > 0) corsi.push(voce(c));
+    if (_inCartellinaMM(c) && !(state.corsi || []).some(function(t) { return _normMM(t) === _normMM(c); }) && av.corsi[c].pct > 0) corsi.push(voce(c));
   });
   var media = _mediaAvanzamentoMM(av);
   var persona = _personaStatMM(nome, cognome, azienda);
