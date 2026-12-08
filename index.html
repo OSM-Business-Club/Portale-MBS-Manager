@@ -6608,14 +6608,29 @@ function renderDebriefing() {
         const _k = _iscKeyMM(d), _eds = state.edizioni || [];
         const _iscCorso = (state.iscritti || []).filter(i => i.corso && _iscKeyMM(i) === _k)
           .sort((a, b) => _eds.indexOf(_edMM(b)) - _eds.indexOf(_edMM(a)))[0];
-        if (_iscCorso) { _corsoAtto = String(_iscCorso.corso); _corsoOrigine = _edMM(_iscCorso); }
+        // manuale scelto nel Debriefing quando la persona non è iscritta nell'edizione selezionata
+        const _scelto = d.manualeInStudio && d.manualeInStudio.nome ? d.manualeInStudio : null;
+        if (_scelto && (!_iscCorso || _eds.indexOf(_scelto.edizione) >= _eds.indexOf(_edMM(_iscCorso)))) {
+          _corsoAtto = String(_scelto.nome); _corsoOrigine = _scelto.edizione || 'Debriefing';
+        } else if (_iscCorso) { _corsoAtto = String(_iscCorso.corso); _corsoOrigine = _edMM(_iscCorso); }
         else {
           // nessun corso in Iscritti: l'ultimo corso aggiornato nel Debriefing non ancora completato
           const _ult = (d.corsiTracciati || []).filter(x => x && x.nomeCorso && _percTracciatoMM(x) < 100).slice(-1)[0];
           if (_ult) { _corsoAtto = String(_ult.nomeCorso); _corsoOrigine = _ult.edizione || 'Debriefing'; }
         }
       }
-      let _eserciziHtml = '<span style="color:var(--testo-muted);font-size:0.75rem;" title="Nessun corso indicato in Iscritti né nel Debriefing">—</span>';
+      // Menu per sostituire il manuale di studio con uno dell'elenco corsi
+      const _selManuale = (() => {
+        const _el = (state.corsi || []).slice();
+        if (_corsoAtto && !_el.some(c => _normMM(c) === _normMM(_corsoAtto))) _el.unshift(_corsoAtto);
+        return `<select class="td-select" data-dbid="${escHtml(d.id)}" data-isc="${_iscInEd && _iscInEd.id ? escHtml(_iscInEd.id) : ''}" data-ed="${escHtml(edizioneSelezionata)}"
+            onchange="cambiaManualeInStudio(this)" aria-label="Manuale di studio" title="Sostituisci il manuale di studio"
+            style="font-size:0.74rem;font-weight:600;padding:3px 6px;min-width:0;width:100%;max-width:230px;">
+            ${_corsoAtto ? '' : '<option value="">Scegli il manuale...</option>'}
+            ${_el.map(c => `<option value="${escHtml(c)}"${_normMM(c) === _normMM(_corsoAtto) ? ' selected' : ''}>${escHtml(c)}</option>`).join('')}
+          </select>`;
+      })();
+      let _eserciziHtml = `<div style="display:flex;flex-direction:column;gap:5px;min-width:170px;">${_selManuale}</div>`;
       if (_corsoAtto) {
         const _n = s => String(s || '').trim().toLowerCase();
         const _tr = (d.corsiTracciati || []).find(x => x && _n(x.nomeCorso) === _n(_corsoAtto) && (x.edizione || '') === edizioneSelezionata)
@@ -6625,7 +6640,7 @@ function renderDebriefing() {
         const _delta = (_voce && _avDb.mese && Math.round(_voce.pct - _voce.prima) !== 0)
           ? `<span style="font-size:0.7rem;color:${_voce.pct >= _voce.prima ? 'var(--success)' : '#e05555'};">${_deltaTestoMM(_voce.pct - _voce.prima)} rispetto a ${escHtml(_meseLabelMM(_avDb.mesePrima))}</span>` : '';
         _eserciziHtml = `<div style="display:flex;flex-direction:column;gap:5px;min-width:170px;" id="dbes-${d.id}">
-            <span style="font-size:0.74rem;font-weight:600;line-height:1.25;">${escHtml(_corsoAtto)}${_corsoOrigine ? `<span style="display:block;font-size:0.66rem;font-weight:400;color:var(--testo-muted);">ultimo corso · ${escHtml(_corsoOrigine)}</span>` : ''}</span>
+            ${_selManuale}${_corsoOrigine ? `<span style="display:block;font-size:0.66rem;font-weight:400;color:var(--testo-muted);margin-top:-2px;">${d.manualeInStudio && _normMM(d.manualeInStudio.nome) === _normMM(_corsoAtto) && !_iscInEd ? 'scelto nel Debriefing' : 'ultimo corso'} · ${escHtml(_corsoOrigine)}</span>` : ''}
             <div style="display:flex;align-items:center;gap:8px;">
               ${_campoAvanzamentoMM(d, _tr, _tr ? _tr.nomeCorso : _corsoAtto, (_corsoOrigine && (state.edizioni || []).includes(_corsoOrigine)) ? _corsoOrigine : edizioneSelezionata, _tr ? d.corsiTracciati.indexOf(_tr) : null, false)}
               <strong style="font-size:0.8rem;color:${_pc >= 100 ? 'var(--success)' : 'var(--accento)'};">${Math.round(_pc)}%</strong>
@@ -10473,6 +10488,22 @@ function setEserciziCorso(input) {
   else _registraAvanzamentoMM(c, null, v, ed);
   save();
   renderDebriefing();
+}
+
+// Debriefing: sostituisce il manuale di studio della persona con uno dell'elenco.
+// Se è iscritta nell'edizione selezionata cambia il corso in Iscritti (così report e fogliettini restano coerenti),
+// altrimenti lo ricorda sul Debriefing. I progressi del manuale precedente restano salvati.
+function cambiaManualeInStudio(sel) {
+  var val = sel.value;
+  if (!val) return;
+  var d = (state.debriefing || []).find(function(x) { return x.id === sel.dataset.dbid; });
+  if (!d) return;
+  var isc = sel.dataset.isc ? (state.iscritti || []).find(function(i) { return i.id === sel.dataset.isc; }) : null;
+  if (isc) isc.corso = val;
+  else d.manualeInStudio = { nome: val, edizione: sel.dataset.ed || '' };
+  save();
+  renderDebriefing();
+  toast('Manuale di studio di ' + ((d.nome || '') + ' ' + (d.cognome || '')).trim() + ': ' + val);
 }
 
 // ===== PAGINA MANUALI: numerazione degli esercizi di ogni manuale =====
