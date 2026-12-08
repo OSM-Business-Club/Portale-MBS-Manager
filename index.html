@@ -4084,6 +4084,8 @@ async function load() {
   migratePersoneFromIscritti();
   // ===== MIGRAZIONE: dati di avanzamento del Debriefing nel formato con storico mensile (nessun dato cancellato) =====
   if (_datiCaricati && typeof migraAvanzamentoStudioMM === 'function') migraAvanzamentoStudioMM();
+  // ===== Sussidiario: numerazione progressiva delle sezioni salvata sui manuali =====
+  if (_datiCaricati && typeof applicaSussidiarioMM === 'function') applicaSussidiarioMM();
 }
 
 function migratePersoneFromIscritti() {
@@ -6811,9 +6813,9 @@ function toggleCorsoCompletato(debriefingId, corsoIdx, val) {
   if (!d || !d.corsiTracciati || !d.corsiTracciati[corsoIdx]) return;
   const c = d.corsiTracciati[corsoIdx];
   // la spunta "completato" e l'avanzamento restano coerenti (e il dato finisce nello storico mensile)
-  const tot = _totEserciziMM(c.nomeCorso);
-  if (val) _registraAvanzamentoMM(c, tot > 0 ? tot : null, 100, c.edizione);
-  else if (_percTracciatoMM(c) >= 100) { c.completato = false; _registraAvanzamentoMM(c, tot > 0 ? 0 : null, 0, c.edizione); }
+  const info = _infoManualeMM(c.nomeCorso);   // completato = ultimo esercizio della sezione
+  if (val) _registraAvanzamentoMM(c, info.tot > 0 ? info.a : null, 100, c.edizione);
+  else if (_percTracciatoMM(c) >= 100) { c.completato = false; _registraAvanzamentoMM(c, info.tot > 0 ? info.da - 1 : null, 0, c.edizione); }
   else c.completato = false;
   save();
   renderDebriefing();
@@ -10241,26 +10243,44 @@ function _normMM(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g
 function _meseLabelMM(m) { if (!m) return ''; var p = m.split('-'); return _MESI_LUNGHI_MM[parseInt(p[1], 10) - 1] + ' ' + p[0]; }
 function _mesePrimaMM(m) { var p = m.split('-'), a = parseInt(p[0], 10), n = parseInt(p[1], 10) - 1; if (n < 1) { n = 12; a--; } return a + '-' + (n < 10 ? '0' + n : n); }
 
-// Esercizi totali di un manuale (0 = non impostati)
-function _totEserciziMM(nomeCorso) {
-  var m = state.manuali || {}, n = _normMM(nomeCorso), tot = 0;
-  Object.keys(m).some(function(k) { if (_normMM(k) === n) { tot = parseInt(m[k] && m[k].esercizi, 10) || 0; return true; } return false; });
-  return tot;
+// Numerazione degli esercizi di un manuale: { tot, da, a }  (tot 0 = non impostata)
+// Le sezioni del Sussidiario sono progressive: si salva "dal n° … al n° …" e nel Debriefing si scrive
+// il numero di esercizio del Sussidiario. Per gli altri manuali basta il totale (da 1 a N).
+function _infoManualeMM(nomeCorso) {
+  var m = state.manuali || {}, n = _normMM(nomeCorso), info = { tot: 0, da: 1, a: 0 };
+  Object.keys(m).some(function(k) {
+    if (_normMM(k) !== n) return false;
+    var x = m[k] || {}, da = parseInt(x.da, 10), a = parseInt(x.a, 10);
+    if (da > 0 && a >= da) info = { tot: a - da + 1, da: da, a: a };
+    else { var t = parseInt(x.esercizi, 10) || 0; info = { tot: t, da: 1, a: t }; }
+    return true;
+  });
+  return info;
 }
-function _pctDaEsercizioMM(es, tot) { return Math.max(0, Math.min(100, Math.round(es / tot * 100))); }
+function _totEserciziMM(nomeCorso) { return _infoManualeMM(nomeCorso).tot; }
+// "Esercizio 80 (73–108)" per le sezioni del Sussidiario, "Esercizio 10 di 20" per gli altri manuali
+function _testoEsercizioMM(nomeCorso, es, prefisso) {
+  var i = _infoManualeMM(nomeCorso);
+  return prefisso + ' ' + es + (i.da > 1 ? ' (' + i.da + '–' + i.a + ')' : ' di ' + i.a);
+}
+// % dall'esercizio raggiunto (numero come scritto sul manuale/Sussidiario)
+function _pctEsMM(nomeCorso, es) {
+  var i = _infoManualeMM(nomeCorso);
+  return Math.max(0, Math.min(100, Math.round((es - i.da + 1) / i.tot * 100)));
+}
 // Percentuale attuale di un corso tracciato
 function _percTracciatoMM(c) {
   if (!c) return 0;
   if (c.completato) return 100;
   var tot = _totEserciziMM(c.nomeCorso), es = parseFloat(c.esercizio);
-  if (tot > 0 && !isNaN(es)) return _pctDaEsercizioMM(es, tot);
+  if (tot > 0 && !isNaN(es)) return _pctEsMM(c.nomeCorso, es);
   var p = parseFloat(c.percentuale);
   return isNaN(p) ? 0 : Math.max(0, Math.min(100, p));
 }
 // Percentuale di una voce dello storico
 function _pctVoceMM(v, nomeCorso) {
   var tot = _totEserciziMM(nomeCorso), es = parseFloat(v && v.esercizio);
-  if (tot > 0 && !isNaN(es)) return _pctDaEsercizioMM(es, tot);
+  if (tot > 0 && !isNaN(es)) return _pctEsMM(nomeCorso, es);
   var p = parseFloat(v && v.pct);
   return isNaN(p) ? 0 : Math.max(0, Math.min(100, p));
 }
@@ -10356,25 +10376,55 @@ function _anelloPctSvgMM(pct, size, sw) {
     + '</svg>';
 }
 
-// Campo di inserimento dell'avanzamento (Debriefing): numero di esercizio se il manuale ha gli esercizi totali, altrimenti %
+// Sezioni del Sussidiario: numerazione progressiva degli esercizi (indicata da Lorenzo il 2026-12-08)
+var SUSSIDIARIO_MM = [
+  { sezione: "Basi dell'organizzazione", chiave: 'basidell', da: 1, a: 72 },
+  { sezione: 'Responsabile di Settore', chiave: 'responsabiledisettore', da: 73, a: 108 },
+  { sezione: 'Mini ISP', chiave: 'miniisp', da: 109, a: 124 },
+  { sezione: 'Delega', chiave: 'delega', da: 125, a: 147 },
+  { sezione: 'Comunicazione', chiave: 'comunicazione', da: 148, a: 192 }
+];
+function _lettereMM(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''); }
+function _sezioneSussidiarioMM(nomeCorso) {
+  var l = _lettereMM(nomeCorso);
+  return SUSSIDIARIO_MM.find(function(s) { return l.indexOf(s.chiave) >= 0; }) || null;
+}
+// Salva nel portale la numerazione del Sussidiario sui manuali corrispondenti (solo se non già impostata a mano)
+function applicaSussidiarioMM() {
+  if (!state.manuali) state.manuali = {};
+  if (!state.sussidiario) { state.sussidiario = SUSSIDIARIO_MM.map(function(s) { return { sezione: s.sezione, da: s.da, a: s.a }; }); var nuovo = true; }
+  var cambiati = 0;
+  (state.corsi || []).forEach(function(c) {
+    var s = _sezioneSussidiarioMM(c);
+    if (!s) return;
+    var m = state.manuali[c] || {};
+    if (parseInt(m.da, 10) > 0 && parseInt(m.a, 10) > 0) return;
+    state.manuali[c] = Object.assign({}, m, { da: s.da, a: s.a, esercizi: s.a - s.da + 1, sussidiario: s.sezione });
+    cambiati++;
+  });
+  if (cambiati || nuovo) { save(); console.log('[MBS Manager] Sussidiario: numerazione salvata su ' + cambiati + ' manuali.'); }
+}
+
+// Campo di inserimento dell'avanzamento (Debriefing): numero di esercizio se il manuale ha la numerazione, altrimenti %
 function _campoAvanzamentoMM(d, c, nomeCorso, edizione, ci, compatto) {
-  var tot = _totEserciziMM(nomeCorso);
+  var info = _infoManualeMM(nomeCorso);
   var es = c ? parseFloat(c.esercizio) : NaN;
   var haPct = !!(c && (c.completato || (c.percentuale !== undefined && c.percentuale !== '' && c.percentuale !== null)));
   var attr = ' data-dbid="' + escHtml(d.id) + '" data-corso="' + escHtml(nomeCorso) + '" data-ed="' + escHtml(edizione || '') + '"' + (ci !== null && ci !== undefined ? ' data-ci="' + ci + '"' : '');
-  var w = compatto ? 50 : 60, fs = compatto ? '0.75rem' : '0.8rem';
-  if (tot > 0) {
-    var val = !isNaN(es) ? es : (c && c.completato ? tot : '');
+  var w = compatto ? 54 : 62, fs = compatto ? '0.75rem' : '0.8rem';
+  if (info.tot > 0) {
+    var val = !isNaN(es) ? es : (c && c.completato ? info.a : '');
+    var dopo = info.da > 1 ? '(' + info.da + '–' + info.a + ')' : 'di ' + info.a;
     return '<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:' + fs + ';color:var(--testo-muted);">'
       + (compatto ? '' : 'Es. n°')
-      + '<input type="number" min="0" max="' + tot + '" step="1" inputmode="numeric" class="td-input" value="' + val + '" placeholder="0" data-tipo="es"' + attr
+      + '<input type="number" min="' + (info.da - 1) + '" max="' + info.a + '" step="1" inputmode="numeric" class="td-input" value="' + val + '" placeholder="' + (info.da > 1 ? info.da : 0) + '" data-tipo="es"' + attr
       + ' onchange="setEserciziCorso(this)" aria-label="Esercizio raggiunto di ' + escHtml(nomeCorso) + '" style="width:' + w + 'px;text-align:right;padding:3px 5px;font-size:' + fs + ';">'
-      + 'di ' + tot + '</span>';
+      + dopo + '</span>';
   }
   return '<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:' + fs + ';color:var(--testo-muted);">'
     + '<input type="number" min="0" max="100" step="5" inputmode="numeric" class="td-input" value="' + (haPct ? _percTracciatoMM(c) : '') + '" placeholder="0" data-tipo="pct"' + attr
     + ' onchange="setEserciziCorso(this)" aria-label="Percentuale esercizi svolti di ' + escHtml(nomeCorso) + '" style="width:' + w + 'px;text-align:right;padding:3px 5px;font-size:' + fs + ';">%'
-    + (compatto ? '' : ' <button class="scheda-link" style="font-size:0.7rem;" onclick="showPage(\'manuali\')" title="Imposta gli esercizi totali del manuale">imposta esercizi totali</button>')
+    + (compatto ? '' : ' <button class="scheda-link" style="font-size:0.7rem;" onclick="showPage(\'manuali\')" title="Imposta la numerazione degli esercizi del manuale">imposta esercizi</button>')
     + '</span>';
 }
 
@@ -10388,28 +10438,35 @@ function setEserciziCorso(input) {
   var c = idx >= 0 ? d.corsiTracciati[idx] : null;
   if (!c) c = d.corsiTracciati.find(function(x) { return x && _normMM(x.nomeCorso) === _normMM(corso) && (x.edizione || '') === ed; })
         || d.corsiTracciati.find(function(x) { return x && _normMM(x.nomeCorso) === _normMM(corso); });
-  if (!c) { c = { id: uid(), nomeCorso: corso, completato: false, edizione: ed, storico: [] }; d.corsiTracciati.push(c); }
   var v = parseFloat(String(input.value).replace(',', '.'));
   if (isNaN(v)) v = 0;
-  var tot = _totEserciziMM(c.nomeCorso);
-  if (input.dataset.tipo === 'es' && tot > 0) {
-    v = Math.max(0, Math.min(tot, Math.round(v)));
-    _registraAvanzamentoMM(c, v, _pctDaEsercizioMM(v, tot), ed);
+  var info = _infoManualeMM(c ? c.nomeCorso : corso);
+  if (input.dataset.tipo === 'es' && info.tot > 0) {
+    v = Math.round(v);
+    // numero fuori dalla sezione (es. 5 per la Delega, che va dal 125 al 147): non salvo e avviso
+    if (v !== 0 && v < info.da - 1) {
+      toast('L\'esercizio ' + v + ' non è in questa sezione (' + info.da + '–' + info.a + '): scrivi il numero del Sussidiario');
+      renderDebriefing();
+      return;
+    }
+    if (v === 0) v = info.da - 1;
+    v = Math.min(info.a, v);
   } else {
     v = Math.max(0, Math.min(100, Math.round(v)));
-    _registraAvanzamentoMM(c, null, v, ed);
   }
+  if (!c) { c = { id: uid(), nomeCorso: corso, completato: false, edizione: ed, storico: [] }; d.corsiTracciati.push(c); }
+  if (input.dataset.tipo === 'es' && info.tot > 0) _registraAvanzamentoMM(c, v, _pctEsMM(c.nomeCorso, v), ed);
+  else _registraAvanzamentoMM(c, null, v, ed);
   save();
   renderDebriefing();
 }
 
-// ===== PAGINA MANUALI: esercizi totali di ogni manuale =====
+// ===== PAGINA MANUALI: numerazione degli esercizi di ogni manuale =====
 function renderManuali() {
   var el = document.getElementById('page-manuali');
   if (!el) return;
   if (!state.manuali) state.manuali = {};
   var tutti = state.corsi || [];
-  // quante persone lo stanno studiando / l'hanno completato
   var conta = {};
   (state.debriefing || []).forEach(function(d) {
     var av = _avanzamentoCorsiMM(d.nome || '', d.cognome || '', d.azienda || '');
@@ -10419,39 +10476,57 @@ function renderManuali() {
       if (v.pct >= 100) conta[c].fatti++; else if (v.pct > 0) conta[c].studio++;
     });
   });
+  var inp = function(i, campo, val, ph, nome) {
+    return '<input type="number" min="1" step="1" inputmode="numeric" class="td-input" value="' + (val || '') + '" placeholder="' + ph + '" data-ci="' + i + '" data-campo="' + campo + '"'
+      + ' onchange="setNumerazioneManuale(this)" aria-label="' + (campo === 'da' ? 'Primo' : 'Ultimo') + ' esercizio di ' + escHtml(nome) + '" style="width:84px;text-align:right;">';
+  };
   var righe = tutti.length ? tutti.map(function(c, i) {
-    var tot = _totEserciziMM(c), k = conta[c] || { studio: 0, fatti: 0 };
+    var info = _infoManualeMM(c), k = conta[c] || { studio: 0, fatti: 0 }, s = _sezioneSussidiarioMM(c);
     return '<tr>'
-      + '<td style="font-weight:600;">' + escHtml(c) + '</td>'
-      + '<td><input type="number" min="0" step="1" inputmode="numeric" class="td-input" value="' + (tot || '') + '" placeholder="es. 30" data-ci="' + i + '"'
-      + ' onchange="setEserciziTotali(this)" aria-label="Esercizi totali di ' + escHtml(c) + '" style="width:100px;text-align:right;"></td>'
-      + '<td style="color:var(--testo-muted);">' + (tot ? '' : '<span style="color:#e0a040;">Da impostare</span>') + '</td>'
+      + '<td style="font-weight:600;">' + escHtml(c) + (s ? '<div style="font-size:0.7rem;font-weight:400;color:var(--testo-muted);">Sussidiario · ' + escHtml(s.sezione) + '</div>' : '') + '</td>'
+      + '<td>' + inp(i, 'da', info.tot ? info.da : '', '1', c) + '</td>'
+      + '<td>' + inp(i, 'a', info.tot ? info.a : '', 'es. 30', c) + '</td>'
+      + '<td style="text-align:center;font-weight:600;">' + (info.tot ? info.tot : '<span style="color:#e0a040;font-weight:400;">Da impostare</span>') + '</td>'
       + '<td style="text-align:center;">' + k.studio + '</td>'
       + '<td style="text-align:center;">' + k.fatti + '</td>'
       + '</tr>';
-  }).join('') : '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--testo-muted);font-style:italic;">Nessun manuale. Aggiungilo qui sotto.</td></tr>';
+  }).join('') : '<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--testo-muted);font-style:italic;">Nessun manuale. Aggiungilo qui sotto.</td></tr>';
+  // Riquadro Sussidiario: sezioni progressive e manuale del portale collegato
+  var sus = (state.sussidiario && state.sussidiario.length ? state.sussidiario : SUSSIDIARIO_MM).map(function(s) {
+    var collegati = tutti.filter(function(c) { var x = _sezioneSussidiarioMM(c); return x && x.sezione === s.sezione; });
+    return '<tr><td style="font-weight:600;">' + escHtml(s.sezione) + '</td><td style="text-align:center;">' + s.da + ' – ' + s.a + '</td><td style="text-align:center;">' + (s.a - s.da + 1) + '</td>'
+      + '<td>' + (collegati.length ? collegati.map(escHtml).join(', ') : '<span style="color:#e0a040;">Nessun manuale con questo nome: imposta Dal/Al a mano</span>') + '</td></tr>';
+  }).join('');
   el.innerHTML = '<div class="section-wrap">'
     + '<div class="section-header"><div><div class="section-title">&#128218; <span>Manuali</span></div>'
-    + '<div class="section-subtitle">Esercizi totali di ogni manuale: nel Debriefing scrivi a che esercizio è arrivato il cliente e la percentuale si calcola da sola</div></div></div>'
-    + '<div class="table-wrap"><div class="table-scroll"><table style="min-width:640px;"><thead><tr>'
-    + '<th>Manuale</th><th>Esercizi totali</th><th></th><th style="text-align:center;">In studio</th><th style="text-align:center;">Completato da</th>'
+    + '<div class="section-subtitle">Numerazione degli esercizi di ogni manuale: nel Debriefing scrivi il numero di esercizio a cui è arrivato il cliente e la percentuale si calcola da sola</div></div></div>'
+    + '<div class="table-wrap"><div class="table-scroll"><table style="min-width:720px;"><thead><tr>'
+    + '<th>Manuale</th><th>Dal n°</th><th>Al n°</th><th style="text-align:center;">Esercizi</th><th style="text-align:center;">In studio</th><th style="text-align:center;">Completato da</th>'
     + '</tr></thead><tbody>' + righe + '</tbody></table></div></div>'
     + '<div style="display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap;">'
     + '<input type="text" id="manuali-nuovo" class="corso-add-input" placeholder="Nuovo manuale..." onkeydown="if(event.key===\'Enter\')aggiungiManuale()" style="min-width:260px;">'
     + '<button class="btn btn-outline" onclick="aggiungiManuale()">+ Aggiungi manuale</button>'
     + '<span style="font-size:0.75rem;color:var(--testo-muted);">È lo stesso elenco dei corsi di Iscritti e Debriefing.</span>'
-    + '</div></div>';
+    + '</div>'
+    + '<div style="margin-top:28px;"><div style="font-size:0.95rem;font-weight:700;margin-bottom:4px;">Sussidiario — sezioni progressive</div>'
+    + '<div style="font-size:0.78rem;color:var(--testo-muted);margin-bottom:10px;">Gli esercizi del Sussidiario sono numerati di seguito da una sezione all\'altra: nel Debriefing si scrive il numero del Sussidiario (es. 80 = Responsabile di Settore, 8 esercizi su 36).</div>'
+    + '<div class="table-wrap"><div class="table-scroll"><table style="min-width:640px;"><thead><tr><th>Sezione</th><th style="text-align:center;">Esercizi</th><th style="text-align:center;">Totale</th><th>Manuale del portale</th></tr></thead><tbody>' + sus + '</tbody></table></div></div></div>'
+    + '</div>';
 }
-function setEserciziTotali(input) {
+function setNumerazioneManuale(input) {
   var nome = (state.corsi || [])[parseInt(input.dataset.ci, 10)];
   if (!nome) return;
   if (!state.manuali) state.manuali = {};
+  var info = _infoManualeMM(nome), m = Object.assign({}, state.manuali[nome] || {});
   var n = parseInt(input.value, 10);
-  if (isNaN(n) || n < 0) n = 0;
-  state.manuali[nome] = Object.assign({}, state.manuali[nome] || {}, { esercizi: n });
+  var da = info.tot ? info.da : 1, a = info.tot ? info.a : 0;
+  if (input.dataset.campo === 'da') da = n > 0 ? n : 1; else a = n > 0 ? n : 0;
+  if (a && a < da) { toast('L\'ultimo esercizio deve essere dopo il primo (' + da + ')'); renderManuali(); return; }
+  m.da = da; m.a = a; m.esercizi = a ? a - da + 1 : 0;
+  state.manuali[nome] = m;
   save();
   renderManuali();
-  toast(n ? 'Esercizi totali di "' + nome + '": ' + n : 'Esercizi totali tolti per "' + nome + '"');
+  toast(a ? '"' + nome + '": esercizi dal ' + da + ' al ' + a + ' (' + (a - da + 1) + ')' : 'Numerazione da completare per "' + nome + '"');
 }
 function aggiungiManuale() {
   var inp = document.getElementById('manuali-nuovo');
@@ -10576,7 +10651,7 @@ function _apriSchedaCliente(nome, cognome, azienda, consulente) {
   var cerchio = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
   var rigaCorso = function(c, v, isExtra) {
     var pc = v ? v.pct : 0, fatto = pc >= 100, ed = v ? v.edizione : '';
-    var dettaglio = v && v.tot > 0 && v.esercizio !== null ? 'es. ' + v.esercizio + ' di ' + v.tot : '';
+    var dettaglio = v && v.tot > 0 && v.esercizio !== null ? _testoEsercizioMM(c, v.esercizio, 'es.') : '';
     var delta = v && avTutto.mese && Math.round(v.pct - v.prima) !== 0 ? '<span style="font-size:0.68rem;color:' + (v.pct >= v.prima ? '#3dbf8a' : '#e05555') + ';white-space:nowrap;">' + _deltaTestoMM(v.pct - v.prima) + '</span>' : '';
     var colNome = isExtra ? '#d4a843' : (pc > 0 ? 'inherit' : 'var(--testo-muted)');
     return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);">'
@@ -10973,7 +11048,7 @@ function sccCostruisciPagine(d) {
           var pc = c.pct !== undefined ? c.pct : (c.fatto ? 100 : 0);
           var parti = [];
           if (c.fatto) parti.push('Completato' + (c.edizione ? ' · ' + sccEsc(c.edizione) : ''));
-          else if (pc > 0) parti.push(c.tot > 0 && c.esercizio !== null && c.esercizio !== undefined ? 'Esercizio ' + c.esercizio + ' di ' + c.tot : 'In corso' + (c.edizione ? ' · ' + sccEsc(c.edizione) : ''));
+          else if (pc > 0) parti.push(c.tot > 0 && c.esercizio !== null && c.esercizio !== undefined ? _testoEsercizioMM(c.nome, c.esercizio, 'Esercizio') : 'In corso' + (c.edizione ? ' · ' + sccEsc(c.edizione) : ''));
           var dc = confronta && c.prima !== undefined ? Math.round(pc - c.prima) : 0;
           if (dc !== 0) parti.push(varHtml(dc) + ' da ' + sccEsc(meseP));
           return '<div class="study-row">' + _sccAnelloPct(pc, anello)
