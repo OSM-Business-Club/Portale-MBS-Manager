@@ -2400,6 +2400,187 @@
     body.print-fogliettini .fogliettini-empty-state { display: none !important; }
   }
 
+  /* ===== SEZIONE STATISTICHE ===== */
+  .stat-az-selector-wrap {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 22px 26px;
+    margin-bottom: 24px;
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .stat-az-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--testo-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+  .stat-az-select {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--testo-chiaro);
+    padding: 9px 36px 9px 14px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23b3458c' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    min-width: 220px;
+    flex: 1;
+    max-width: 400px;
+    transition: border-color 0.2s;
+  }
+  .stat-az-select:focus { border-color: var(--accento); }
+  .stat-az-select option { background: var(--mbs-blu); }
+  .stat-sezione-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 26px 28px;
+    margin-bottom: 24px;
+    backdrop-filter: blur(6px);
+  }
+  .stat-sezione-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--testo-chiaro);
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .stat-sezione-sub {
+    font-size: 0.75rem;
+    color: var(--testo-muted);
+    margin-bottom: 20px;
+  }
+  .stat-chart-wrap {
+    background: rgba(8,35,91,0.5);
+    border: 1px solid rgba(179,69,140,0.12);
+    border-radius: 10px;
+    padding: 18px;
+    overflow-x: auto;
+    margin-top: 4px;
+  }
+  .stat-tabella-wrap {
+    overflow-x: auto;
+    margin-bottom: 22px;
+  }
+  /* Filtro anni — checkboxes sopra il grafico */
+  .stat-anni-filtro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 4px 2px 10px;
+    min-height: 26px;
+  }
+  .stat-anni-filtro label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    opacity: 0.9;
+    transition: opacity 0.15s;
+    letter-spacing: 0.03em;
+  }
+  .stat-anni-filtro label:hover { opacity: 1; }
+  .stat-anni-filtro input[type="checkbox"] {
+    cursor: pointer;
+    width: 14px;
+    height: 14px;
+    accent-color: var(--accento);
+    flex-shrink: 0;
+  }
+
+  /* ===== SCHEDA CLIENTE (2026-12-08, come Academy Beauty e MBS Emilia) ===== */
+  .scheda-cliente-overlay {
+    position: fixed; inset: 0;
+    background: rgba(4,18,48,0.9);
+    backdrop-filter: blur(8px);
+    z-index: 7000;
+    display: none;
+    align-items: flex-start; justify-content: center;
+    padding: 40px 16px 60px;
+    overflow-y: auto;
+  }
+  .scheda-cliente-box {
+    background: var(--mbs-blu-med);
+    border: 1px solid var(--accento-border);
+    border-radius: 16px;
+    width: 100%; max-width: 780px;
+    padding: 28px 30px 32px;
+    position: relative;
+    box-shadow: 0 10px 52px rgba(4,18,48,0.7);
+    animation: schedaIn 0.18s ease;
+    color: var(--testo-chiaro);
+  }
+  @keyframes schedaIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  .scheda-chiudi {
+    position: absolute; top: 14px; right: 14px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--testo-muted);
+    border-radius: 6px; width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 1rem; line-height: 1; z-index: 2;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .scheda-chiudi:hover { border-color: var(--danger); color: var(--danger); background: rgba(224,85,85,0.08); }
+  .scheda-chiudi:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+  #scheda-cliente-content { padding-right: 20px; }
+  .scheda-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 2px; }
+  @media (max-width: 640px) { .scheda-griglia { grid-template-columns: 1fr; } }
+  .scheda-sezione {
+    background: rgba(8,35,91,0.55);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .scheda-sezione-title {
+    font-size: 0.68rem; font-weight: 700;
+    color: var(--testo-muted); text-transform: uppercase;
+    letter-spacing: 0.1em; margin-bottom: 10px;
+  }
+  .btn-apri-scheda {
+    background: none; border: none;
+    color: rgba(179,69,140,0.7); cursor: pointer;
+    padding: 0 3px; line-height: 1;
+    display: inline-flex; align-items: center;
+    vertical-align: middle;
+    transition: color 0.15s;
+  }
+  .btn-apri-scheda:hover { color: var(--accento); }
+  .btn-apri-scheda:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+  .scheda-link {
+    background: none; border: none;
+    color: var(--testo-chiaro); cursor: pointer;
+    font: inherit; font-weight: inherit; padding: 0;
+    text-decoration: underline;
+    text-decoration-color: rgba(179,69,140,0.45);
+    text-underline-offset: 3px;
+    transition: color 0.15s, text-decoration-color 0.15s;
+    text-align: left;
+  }
+  .scheda-link:hover { color: #e58cc4; text-decoration-color: var(--accento); }
+  .scheda-link:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
+  .anello-compatto-db { display: inline-flex; align-items: center; vertical-align: middle; margin-right: 6px; }
+
   /* ===== STATISTICHE: GRAFICO MENSILE ===== */
   .stat-grafico-panel {
     background: var(--card-bg);
@@ -3481,7 +3662,7 @@
       <div class="home-nav-card" onclick="showPage('statistiche')">
         <div class="home-nav-card-icon">&#128200;</div>
         <div class="home-nav-card-title">Statistiche</div>
-        <div class="home-nav-card-desc">Statistiche, obiettivi personali e del titolare per ogni studente</div>
+        <div class="home-nav-card-desc">Fatturato e utili per azienda, statistiche personali di ogni persona</div>
       </div>
       <div class="home-nav-card" onclick="showPage('inventario')">
         <div class="home-nav-card-icon">&#128230;</div>
@@ -4508,8 +4689,11 @@ function renderIscritti() {
         onchange="updateIscritto(${globalIdx},'partner',this.value)"></td>
       <td><input class="td-input" type="text" value="${escHtml(isc.consulente||'')}" style="min-width:160px;"
         onchange="updateIscritto(${globalIdx},'consulente',this.value)"></td>
-      <td><input class="td-input" type="text" value="${escHtml(isc.nome||'')}"
-        onchange="updateIscritto(${globalIdx},'nome',this.value)"></td>
+      <td><div style="display:flex;align-items:center;gap:3px;">
+        <input class="td-input" type="text" value="${escHtml(isc.nome||'')}"
+          onchange="updateIscritto(${globalIdx},'nome',this.value)">
+        ${(isc.nome||isc.cognome) ? `<button class="btn-apri-scheda" data-nome="${escHtml(isc.nome||'')}" data-cognome="${escHtml(isc.cognome||'')}" data-azienda="${escHtml(isc.azienda||'')}" data-consulente="${escHtml(isc.consulente||'')}" onclick="openSchedaClienteDirect(this)" title="Scheda cliente" aria-label="Apri scheda cliente"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg></button><button class="btn-apri-scheda" data-nome="${escHtml(isc.nome||'')}" data-cognome="${escHtml(isc.cognome||'')}" data-azienda="${escHtml(isc.azienda||'')}" data-consulente="${escHtml(isc.consulente||'')}" onclick="generaSchedaCartellina(this.dataset.nome, this.dataset.cognome, this.dataset.azienda, this.dataset.consulente)" title="Compila scheda cartellina PDF" aria-label="Compila scheda cartellina PDF"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>` : ''}
+      </div></td>
       <td><input class="td-input" type="text" value="${escHtml(isc.cognome||'')}"
         onchange="updateIscritto(${globalIdx},'cognome',this.value)"></td>
       <td><input class="td-input" type="text" value="${escHtml(isc.azienda||'')}" style="min-width:160px;"
@@ -5103,7 +5287,7 @@ function renderStoricoClienti() {
     const edPresenti = ordineEd.filter(e => c.edizioniPresente.includes(e));
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td><strong>${escHtml(((c.nome||'') + ' ' + (c.cognome||'')).trim() || '—')}</strong></td>
+      <td><button class="scheda-link" data-nome="${escHtml(c.nome||'')}" data-cognome="${escHtml(c.cognome||'')}" data-azienda="${escHtml(c.azienda||'')}" data-consulente="${escHtml(c.consulente||'')}" onclick="openSchedaClienteDirect(this)" style="font-weight:700;">${escHtml(((c.nome||'') + ' ' + (c.cognome||'')).trim() || '—')}</button></td>
       <td>${escHtml(c.azienda || '—')}</td>
       <td>${escHtml(c.consulente || '—')}</td>
       <td style="text-align:center;font-weight:700;color:var(--testo-muted);">${c.edizioniIscritto.length}</td>
@@ -6347,7 +6531,7 @@ function renderDebriefing() {
   // Studenti presenti nell'edizione selezionata
   const presentiSet = new Set();
   state.iscritti.forEach(isc => {
-    if (isc.edizione === edizioneSelezionata && isc.presenza) {
+    if ((isc.edition || isc.edizione) === edizioneSelezionata && (isc.presenza || isc.presenzaG1 || isc.presenzaG2)) {
       const key = ((isc.nome || '').trim() + '|' + (isc.cognome || '').trim() + '|' + (isc.azienda || '').trim()).toLowerCase();
       presentiSet.add(key);
     }
@@ -6391,6 +6575,11 @@ function renderDebriefing() {
       const noteCurrent = (d.notePerEdizione && d.notePerEdizione[edizioneSelezionata]) || '';
 
       const nCorsi = (d.corsiTracciati || []).length;
+      const _dbAnelloHtml = (() => {
+        const _fatti = _corsiCompletatiSetMM(d.nome||'', d.cognome||'', d.azienda||'');
+        const _nF = [..._fatti].filter(c => (state.corsi||[]).includes(c)).length;
+        return _anelloSvgMM(_nF, (state.corsi||[]).length, 28, 3);
+      })();
 
       // Supervisore dalla disposizione: cerca l'iscritto corrispondente nell'edizione selezionata
       const _iscInEd = state.iscritti.find(i =>
@@ -6401,8 +6590,8 @@ function renderDebriefing() {
       const _supDisp = _iscInEd ? getSupervisioneDaDisposizione(_iscInEd.id, edizioneSelezionata) : '';
 
       rows += `<tr style="${rowStyle}" id="dbrow-${idx}">
-        <td style="font-weight:600;">${escHtml(d.cognome || '')}</td>
-        <td>${escHtml(d.nome || '')}</td>
+        <td style="font-weight:600;"><button class="scheda-link" data-nome="${escHtml(d.nome||'')}" data-cognome="${escHtml(d.cognome||'')}" data-azienda="${escHtml(d.azienda||'')}" data-consulente="" onclick="openSchedaClienteDirect(this)">${escHtml(d.cognome || '—')}</button> <button class="btn-apri-scheda" data-nome="${escHtml(d.nome||'')}" data-cognome="${escHtml(d.cognome||'')}" data-azienda="${escHtml(d.azienda||'')}" data-consulente="" onclick="generaSchedaCartellina(this.dataset.nome, this.dataset.cognome, this.dataset.azienda, this.dataset.consulente)" title="Compila scheda cartellina PDF" aria-label="Compila scheda cartellina PDF"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></td>
+        <td><button class="scheda-link" data-nome="${escHtml(d.nome||'')}" data-cognome="${escHtml(d.cognome||'')}" data-azienda="${escHtml(d.azienda||'')}" data-consulente="" onclick="openSchedaClienteDirect(this)">${escHtml(d.nome || '—')}</button></td>
         <td style="font-size:0.78rem;color:var(--testo-muted);">${escHtml(d.azienda || '')}</td>
         <td style="font-size:0.78rem;">${_supDisp ? escHtml(_supDisp) : '<span style="color:var(--testo-muted);">—</span>'}</td>
         <td style="color:var(--testo-muted);font-style:italic;font-size:0.8rem;max-width:200px;white-space:pre-wrap;">${notePrev}</td>
@@ -6415,6 +6604,7 @@ function renderDebriefing() {
           >${escHtml(noteCurrent)}</textarea>
         </td>
         <td>
+          <span class="anello-compatto-db">${_dbAnelloHtml}</span>
           <button class="btn btn-ghost" style="font-size:0.75rem;white-space:nowrap;" onclick="toggleCorsiPanel('dbcorsi-${idx}')">Corsi (${nCorsi})</button>
           <div id="dbcorsi-${idx}" data-dbid="${d.id}" style="display:none;margin-top:8px;">
             ${renderCorsiPanel(d, idx, edizioneSelezionata)}
@@ -6506,8 +6696,15 @@ function renderCorsiPanel(d, idx, edizioneSelezionata) {
   return `<div style="background:rgba(8,35,91,0.6);border:1px solid var(--card-border);border-radius:8px;padding:12px 14px;">
     ${listitems}
     <div style="display:flex;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;">
+      <select id="new-corso-sel-${d.id}" aria-label="Corso da aggiungere"
+        onchange="var t=document.getElementById('new-corso-nome-${d.id}'); if(t){ t.style.display = this.value==='__altro__' ? '' : 'none'; if(this.value==='__altro__') t.focus(); }"
+        style="background:var(--input-bg);border:1px solid var(--input-border);color:var(--testo-chiaro);padding:5px 10px;border-radius:6px;font-size:0.78rem;outline:none;min-width:200px;max-width:300px;">
+        <option value="">Scegli un corso...</option>
+        ${(state.corsi || []).map(c => '<option value="' + escHtml(c) + '">' + escHtml(c) + '</option>').join('')}
+        <option value="__altro__">Altro (scrivi a mano)...</option>
+      </select>
       <input type="text" placeholder="Nome corso..." id="new-corso-nome-${d.id}"
-        style="background:var(--input-bg);border:1px solid var(--input-border);color:var(--testo-chiaro);padding:5px 10px;border-radius:6px;font-size:0.78rem;outline:none;width:160px;"
+        style="display:none;background:var(--input-bg);border:1px solid var(--input-border);color:var(--testo-chiaro);padding:5px 10px;border-radius:6px;font-size:0.78rem;outline:none;width:160px;"
         onkeydown="if(event.key==='Enter')addCorsoTracciato('${d.id}')">
       <select id="new-corso-ed-${d.id}"
         style="background:var(--input-bg);border:1px solid var(--input-border);color:var(--testo-chiaro);padding:5px 10px;border-radius:6px;font-size:0.78rem;outline:none;min-width:140px;">
@@ -6547,7 +6744,9 @@ function addCorsoTracciato(debriefingId) {
   const nomeInput = document.getElementById('new-corso-nome-' + debriefingId);
   const edInput = document.getElementById('new-corso-ed-' + debriefingId);
   if (!nomeInput || !edInput) return;
-  const nome = nomeInput.value.trim();
+  // corso scelto dal menu dei corsi impostati, oppure scritto a mano con "Altro"
+  const selCorso = document.getElementById('new-corso-sel-' + debriefingId);
+  const nome = (selCorso && selCorso.value && selCorso.value !== '__altro__') ? selCorso.value : nomeInput.value.trim();
   if (!nome) return;
   const d = state.debriefing.find(x => x.id === debriefingId);
   if (!d) return;
@@ -6652,120 +6851,6 @@ function syncStatistiche() {
   if (changed) save();
 }
 
-function renderStatistiche() {
-  const lista = (state.statisticheObiettivi || []).slice().sort((a, b) => {
-    const ca = (a.cognome || '').toLowerCase();
-    const cb = (b.cognome || '').toLowerCase();
-    return ca < cb ? -1 : ca > cb ? 1 : 0;
-  });
-
-  const _mgrOptions = lista.map(p =>
-    '<option value="' + p.id + '">' + escHtml((p.cognome || '') + ' ' + (p.nome || '')) + (p.azienda ? ' — ' + escHtml(p.azienda) : '') + '</option>'
-  ).join('');
-
-  let html = '<div class="section-wrap">'
-    + '<div class="section-header">'
-    + '<div>'
-    + '<div class="section-title">&#128200; Statistiche <span>&amp; Obiettivi</span></div>'
-    + '<div class="section-subtitle">Traccia statistiche e obiettivi per ogni persona &#8212; andamento nel tempo</div>'
-    + '</div>'
-    + '<button class="btn btn-outline" onclick="syncStatistiche();renderStatistiche();toast(\'Lista aggiornata\')">&#8635; Aggiorna lista persone</button>'
-    + '</div>'
-    + '<div class="stat-grafico-panel">'
-    + '<div class="stat-grafico-panel-title">&#128200; Grafico Mensile per Persona</div>'
-    + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">'
-    + '<div style="font-size:0.72rem;color:var(--testo-muted);text-transform:uppercase;letter-spacing:0.1em;">Persona:</div>'
-    + '<select id="grafico-mgr-sel" class="td-select" style="min-width:260px;" onchange="renderGraficoMensile()">'
-    + '<option value="">— Seleziona persona —</option>'
-    + _mgrOptions
-    + '</select>'
-    + '</div>'
-    + '<div id="grafico-mensile-container"><div style="font-size:0.82rem;color:var(--testo-muted);font-style:italic;">Seleziona una persona per visualizzare il grafico mensile delle statistiche.</div></div>'
-    + '</div>';
-
-  if (lista.length === 0) {
-    html += `<div class="empty-state"><div class="empty-state-icon">&#128200;</div><div class="empty-state-text">Nessuna persona trovata. Aggiungi iscritti per popolare le statistiche.</div></div>`;
-  } else {
-    lista.forEach(persona => {
-      const nStati = (persona.statistiche || []).length;
-      html += `<div class="partner-block" style="margin-bottom:20px;">
-        <div class="partner-header" style="cursor:default;display:flex;align-items:center;gap:12px;padding:14px 20px;">
-          <div class="partner-dot"></div>
-          <div style="flex:1;">
-            <div style="font-weight:700;font-size:1rem;color:var(--testo-chiaro);">${escHtml(persona.cognome||'')} ${escHtml(persona.nome||'')}</div>
-            <div style="font-size:0.78rem;color:var(--testo-muted);margin-top:2px;">${escHtml(persona.azienda||'')}${persona.ruolo ? ' &mdash; <span style="color:var(--accento);">' + escHtml(persona.ruolo) + '</span>' : ''}</div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <span style="font-size:0.75rem;color:var(--testo-muted);">${nStati} statistica/e</span>
-            <button class="btn btn-outline" style="font-size:0.75rem;padding:5px 12px;" onclick="addStatistica('${persona.id}')">&#43; Aggiungi statistica</button>
-            <button class="btn btn-danger" style="font-size:0.75rem;padding:5px 12px;" onclick="removePersonaStatistiche('${persona.id}')">&#215; Rimuovi persona</button>
-          </div>
-        </div>
-        <div style="padding:0 20px 20px;">`;
-
-      if ((persona.statistiche || []).length === 0) {
-        html += `<div style="font-size:0.8rem;color:var(--testo-muted);font-style:italic;padding:12px 0;">Nessuna statistica inserita. Clicca "+ Aggiungi statistica" per iniziare.</div>`;
-      } else {
-        persona.statistiche.forEach((stat, si) => {
-          html += `<div style="background:rgba(14,48,104,0.5);border:1px solid var(--accento-border);border-radius:10px;padding:16px;margin-bottom:14px;">
-            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-              <input class="td-input" type="text" placeholder="Nome statistica (es. Fatturato mensile)" value="${escHtml(stat.nome||'')}" style="flex:1;min-width:200px;"
-                onchange="updateStatistica('${persona.id}',${si},'nome',this.value)">
-              <select class="td-select" style="min-width:140px;" onchange="updateStatistica('${persona.id}',${si},'tipo',this.value)">
-                <option value="numero"${stat.tipo==='numero'?' selected':''}>Numero</option>
-                <option value="percentuale"${stat.tipo==='percentuale'?' selected':''}>Percentuale (%)</option>
-              </select>
-              <button class="btn btn-danger" style="font-size:0.75rem;" onclick="removeStatistica('${persona.id}',${si})">&#215; Rimuovi</button>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
-              <div>
-                <div style="font-size:0.7rem;color:var(--testo-muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px;">Obiettivo Personale</div>
-                <input class="td-input" type="text" placeholder="Obiettivo personale..." value="${escHtml(stat.obiettivoPersonale||'')}"
-                  onchange="updateStatistica('${persona.id}',${si},'obiettivoPersonale',this.value)">
-              </div>
-              <div>
-                <div style="font-size:0.7rem;color:var(--testo-muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px;">Obiettivo del Titolare</div>
-                <input class="td-input" type="text" placeholder="Obiettivo del titolare..." value="${escHtml(stat.obiettivoTitolare||'')}"
-                  onchange="updateStatistica('${persona.id}',${si},'obiettivoTitolare',this.value)">
-              </div>
-            </div>
-            <div>
-              <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
-                <div style="font-size:0.7rem;color:var(--testo-muted);letter-spacing:0.1em;text-transform:uppercase;">Andamento mensile</div>
-                <button class="btn btn-outline" style="font-size:0.7rem;padding:3px 10px;" onclick="addPeriodo('${persona.id}',${si})">&#43; Aggiungi mese</button>
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:10px;">
-                ${(stat.periodi || []).map((p, pi) => `
-                  <div style="display:flex;flex-direction:column;gap:4px;min-width:130px;">
-                    <div style="display:flex;align-items:center;gap:4px;">
-                      <input class="td-input" type="text" placeholder="Es. Gen 2026" value="${escHtml(p.label||'')}"
-                        style="font-size:0.68rem;padding:3px 6px;"
-                        onchange="updatePeriodo('${persona.id}',${si},${pi},'label',this.value)">
-                      <button onclick="removePeriodo('${persona.id}',${si},${pi})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:1.1rem;line-height:1;padding:0 3px;">&#215;</button>
-                    </div>
-                    <input class="td-input" type="text" placeholder="valore" value="${escHtml(p.valore||'')}"
-                      style="font-size:0.8rem;"
-                      onchange="updatePeriodo('${persona.id}',${si},${pi},'valore',this.value)">
-                  </div>`).join('')}
-                ${(stat.periodi || []).length === 0 ? '<div style="font-size:0.78rem;color:var(--testo-muted);font-style:italic;padding:6px 0;">Nessun mese inserito. Clicca &quot;+ Aggiungi mese&quot; per iniziare.</div>' : ''}
-              </div>
-            </div>
-          </div>`;
-        });
-      }
-
-      html += `</div></div>`;
-    });
-  }
-
-  html += '</div>';
-  document.getElementById('page-statistiche').innerHTML = html;
-  // Ripristina selezione manager e disegna grafico
-  const _mgrSelEl = document.getElementById('grafico-mgr-sel');
-  if (_mgrSelEl && _graficoMgrId) { _mgrSelEl.value = _graficoMgrId; }
-  renderGraficoMensile();
-}
-
 function addStatistica(personaId) {
   const persona = (state.statisticheObiettivi || []).find(p => p.id === personaId);
   if (!persona) return;
@@ -6853,169 +6938,6 @@ var _graficoMgrId = '';
 var _graficoAnnoSel = {};   // statId -> anno corrente in editing
 var _graficoAnniAttivi = {}; // statId -> { anno: bool }
 
-function renderGraficoMensile() {
-  var sel = document.getElementById('grafico-mgr-sel');
-  if (!sel) return;
-  _graficoMgrId = sel.value;
-
-  var container = document.getElementById('grafico-mensile-container');
-  if (!container) return;
-
-  if (!_graficoMgrId) {
-    container.innerHTML = '<div style="font-size:0.82rem;color:var(--testo-muted);font-style:italic;padding:8px 0;">Seleziona una persona per visualizzare il grafico mensile delle statistiche.</div>';
-    return;
-  }
-
-  var persona = (state.statisticheObiettivi || []).find(function(p) { return p.id === _graficoMgrId; });
-  if (!persona) { container.innerHTML = ''; return; }
-
-  var statNumeriche = (persona.statistiche || []).filter(function(s) {
-    return s.tipo === 'numero' || s.tipo === 'percentuale';
-  });
-
-  if (statNumeriche.length === 0) {
-    container.innerHTML = '<div style="font-size:0.82rem;color:var(--testo-muted);font-style:italic;padding:8px 0;">Nessuna statistica numerica configurata per questa persona. Aggiungila nella sezione qui sotto.</div>';
-    return;
-  }
-
-  var MESI_BREVI = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
-  var annoCorr = String(new Date().getFullYear());
-
-  var html = '';
-  statNumeriche.forEach(function(stat) {
-    var statId = stat.id;
-    var vm = stat.valoriMensili || {};
-    var anniDisp = Object.keys(vm).sort();
-
-    // Anno in editing
-    if (!_graficoAnnoSel[statId] || anniDisp.length === 0) {
-      _graficoAnnoSel[statId] = anniDisp.length > 0 ? anniDisp[anniDisp.length - 1] : annoCorr;
-    }
-    var annoSel = _graficoAnnoSel[statId];
-    if (anniDisp.length > 0 && !anniDisp.includes(annoSel)) {
-      annoSel = anniDisp[anniDisp.length - 1];
-      _graficoAnnoSel[statId] = annoSel;
-    }
-
-    // Inizializza anni attivi
-    if (!_graficoAnniAttivi[statId]) {
-      _graficoAnniAttivi[statId] = {};
-    }
-    anniDisp.forEach(function(a) {
-      if (_graficoAnniAttivi[statId][a] === undefined) {
-        _graficoAnniAttivi[statId][a] = true;
-      }
-    });
-
-    // Mappa colori
-    var colorMap = {};
-    anniDisp.forEach(function(a, i) {
-      colorMap[a] = GRAFICO_ANNO_COLORS[i % GRAFICO_ANNO_COLORS.length];
-    });
-
-    // Input 12 mesi per l'anno selezionato
-    var valoriAnno = vm[annoSel] || {};
-    var mesiHtml = MESI_BREVI.map(function(m, i) {
-      var mese = i + 1;
-      var val = (valoriAnno[mese] !== undefined && valoriAnno[mese] !== '') ? valoriAnno[mese] : '';
-      return '<div class="stat-mese-cell">'
-        + '<div class="stat-mese-lbl">' + m + '</div>'
-        + '<input class="stat-mese-inp" type="number" step="any" placeholder="—" value="' + escHtml(String(val)) + '"'
-        + ' onchange="updateValoreMensile(\'' + escHtml(persona.id) + '\',\'' + escHtml(statId) + '\',\'' + escHtml(annoSel) + '\',' + mese + ',this.value)">'
-        + '</div>';
-    }).join('');
-
-    // Selezione anno per editing
-    var annoSelHtml = anniDisp.map(function(a) {
-      return '<option value="' + escHtml(a) + '"' + (a === annoSel ? ' selected' : '') + '>' + escHtml(a) + '</option>';
-    }).join('');
-
-    // Pills anni (checkbox visibilità nel grafico)
-    var anniPillsHtml = anniDisp.length > 0
-      ? anniDisp.map(function(a, i) {
-          var attivo = _graficoAnniAttivi[statId][a] !== false;
-          var colore = colorMap[a] || '#b3458c';
-          return '<span class="stat-anno-pill' + (attivo ? ' attivo' : '') + '"'
-            + ' onclick="toggleAnnoGrafico(\'' + escHtml(persona.id) + '\',\'' + escHtml(statId) + '\',\'' + escHtml(a) + '\')">'
-            + '<span class="stat-anno-dot-sm" style="background:' + colore + ';"></span>'
-            + escHtml(a)
-            + '</span>';
-        }).join('')
-      : '';
-
-    // Incremento % tra gli ultimi due anni con dati
-    var anniConDati = anniDisp.filter(function(a) {
-      return _graficoAnniAttivi[statId][a] !== false && vm[a] && Object.keys(vm[a]).length > 0;
-    });
-    var incrHtml = '';
-    if (anniConDati.length >= 2) {
-      var aLast = anniConDati[anniConDati.length - 1];
-      var aPrev = anniConDati[anniConDati.length - 2];
-      var sumL = 0, sumP = 0;
-      for (var mk = 1; mk <= 12; mk++) {
-        var vl = parseFloat((vm[aLast] || {})[mk]); if (!isNaN(vl)) sumL += vl;
-        var vp = parseFloat((vm[aPrev] || {})[mk]); if (!isNaN(vp)) sumP += vp;
-      }
-      if (sumP !== 0) {
-        var pct = ((sumL - sumP) / Math.abs(sumP) * 100).toFixed(1);
-        var cls = parseFloat(pct) >= 0 ? 'stat-incr-pos' : 'stat-incr-neg';
-        var sign = parseFloat(pct) >= 0 ? '+' : '';
-        var notaNeg = sumP < 0 ? ' <span style="font-size:0.68rem;color:var(--testo-muted);">(base negativa)</span>' : '';
-        incrHtml = '<div class="stat-incr-row">Variazione totale annua '
-          + escHtml(aPrev) + ' &#8594; ' + escHtml(aLast)
-          + ': <span class="' + cls + '">' + sign + pct + '%</span>' + notaNeg + '</div>';
-      }
-    }
-
-    var unita = stat.tipo === 'percentuale' ? '%' : '';
-
-    html += '<div class="stat-grafico-card">'
-      + '<div class="stat-grafico-card-hdr">&#128200; ' + escHtml(stat.nome || '(statistica senza nome)')
-      + '<span style="font-size:0.7rem;color:var(--testo-muted);font-weight:400;">' + (unita ? 'percentuale (%)' : 'numero') + '</span>'
-      + '</div>'
-      // Riga selezione anno e aggiunta nuovo anno
-      + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">'
-      + '<span style="font-size:0.7rem;color:var(--testo-muted);text-transform:uppercase;letter-spacing:0.08em;">Anno dati:</span>'
-      + (anniDisp.length > 0
-          ? '<select class="td-select" style="min-width:90px;" onchange="cambiaAnnoEditGrafico(\'' + escHtml(persona.id) + '\',\'' + escHtml(statId) + '\',this.value)">' + annoSelHtml + '</select>'
-          : '')
-      + '<input type="number" min="1900" max="2100" step="1" class="td-input" style="width:88px;" placeholder="' + annoCorr + '"'
-      + ' title="Inserisci un anno e premi Invio per aggiungerlo"'
-      + ' onkeydown="if(event.key===\'Enter\'){aggiungiAnnoGrafico(\'' + escHtml(persona.id) + '\',\'' + escHtml(statId) + '\',this.value);this.value=\'\';}"'
-      + ' onblur="if(this.value.trim()!==\'\'){aggiungiAnnoGrafico(\'' + escHtml(persona.id) + '\',\'' + escHtml(statId) + '\',this.value);this.value=\'\';}">'
-      + '<span style="font-size:0.7rem;color:var(--testo-muted);">&#8592; Aggiungi anno</span>'
-      + '</div>'
-      // Griglia 12 mesi
-      + '<div class="stat-mesi-grid">' + mesiHtml + '</div>'
-      // Pill anni attivi (toggle linee grafico)
-      + (anniDisp.length > 0
-          ? '<div style="font-size:0.7rem;color:var(--testo-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Mostra nel grafico:</div>'
-            + '<div class="stat-anni-ckbs">' + anniPillsHtml + '</div>'
-            + '<div class="stat-canvas-wrap" id="cwrap-' + escHtml(statId) + '">'
-            + '<canvas id="cvas-' + escHtml(statId) + '" height="220"></canvas>'
-            + '<div class="stat-tooltip" id="tip-' + escHtml(statId) + '"></div>'
-            + '</div>'
-            + incrHtml
-          : '<div style="font-size:0.78rem;color:var(--testo-muted);font-style:italic;padding:8px 0;">Nessun anno ancora aggiunto. Inserisci un anno nel campo qui sopra e premi Invio.</div>')
-      + '</div>';
-  });
-
-  container.innerHTML = html;
-
-  // Disegna grafici dopo che il DOM e' aggiornato
-  statNumeriche.forEach(function(stat) {
-    var statId = stat.id;
-    var vm = stat.valoriMensili || {};
-    var anniDisp = Object.keys(vm).sort();
-    if (anniDisp.length === 0) return;
-    var colorMap = {};
-    anniDisp.forEach(function(a, i) { colorMap[a] = GRAFICO_ANNO_COLORS[i % GRAFICO_ANNO_COLORS.length]; });
-    var anniAttivi = anniDisp.filter(function(a) { return _graficoAnniAttivi[statId] && _graficoAnniAttivi[statId][a] !== false; });
-    var unita = stat.tipo === 'percentuale' ? '%' : '';
-    disegnaGraficoMensile('cvas-' + statId, 'tip-' + statId, vm, anniAttivi, colorMap, unita);
-  });
-}
-
 function updateValoreMensile(personaId, statId, anno, mese, val) {
   var persona = (state.statisticheObiettivi || []).find(function(p) { return p.id === personaId; });
   if (!persona) return;
@@ -7030,6 +6952,7 @@ function updateValoreMensile(personaId, statId, anno, mese, val) {
     stat.valoriMensili[anno][mese] = trimmed;
   }
   save();
+  if (!document.getElementById('cvas-' + statId)) { renderStatPersone(); return; }
   // Ridisegna senza full re-render
   var vm = stat.valoriMensili;
   var anniDisp = Object.keys(vm).sort();
@@ -7606,9 +7529,94 @@ function printInventario() {
 <div class="page" id="page-debriefing">
 </div>
 
-<!-- ===== PAGE 9: STATISTICHE & OBIETTIVI ===== -->
+<!-- ===== PAGE 9: STATISTICHE (aziendali + personali, 2026-12-08) ===== -->
 <div class="page" id="page-statistiche">
+  <div class="section-wrap">
+    <div class="section-header">
+      <div>
+        <div class="section-title">&#128200; Statistiche <span>Aziendali</span></div>
+        <div class="section-subtitle">Fatturato e utili mensili per azienda &#8212; confronto annuale. Sotto, le statistiche personali di ogni persona dell'azienda.</div>
+      </div>
+      <button class="btn btn-outline" onclick="syncStatistiche();renderStatistiche();toast('Lista persone aggiornata')">&#8635; Aggiorna lista persone</button>
+    </div>
+
+    <!-- Selettore Azienda -->
+    <div class="stat-az-selector-wrap">
+      <span class="stat-az-label">&#127970; Azienda</span>
+      <select class="stat-az-select" id="stat-azienda-select" onchange="renderStatistiche()">
+        <option value="">&#8212; Seleziona azienda &#8212;</option>
+      </select>
+    </div>
+
+    <!-- Contenuto dinamico per azienda selezionata -->
+    <div id="stat-az-content" style="display:none;">
+
+      <!-- Selettore anni confronto -->
+      <div class="stat-az-selector-wrap" style="margin-bottom:18px;">
+        <span class="stat-az-label">&#128197; Anno precedente</span>
+        <input type="number" id="stat-anno-prec" min="2015" max="2099" onchange="renderStatistiche()"
+          style="background:var(--input-bg);border:1px solid var(--input-border);color:var(--testo-chiaro);padding:8px 12px;border-radius:8px;font-size:0.85rem;font-family:inherit;outline:none;width:110px;">
+        <span class="stat-az-label" style="margin-left:4px;">Anno corrente</span>
+        <input type="number" id="stat-anno-corrente" min="2015" max="2099" onchange="renderStatistiche()"
+          style="background:var(--input-bg);border:1px solid var(--accento-border);color:var(--accento);padding:8px 12px;border-radius:8px;font-size:0.85rem;font-family:inherit;outline:none;width:110px;font-weight:700;">
+      </div>
+
+      <!-- ===== FATTURATO ===== -->
+      <div class="stat-sezione-card">
+        <div class="stat-sezione-title">&#128176; Fatturato Mensile</div>
+        <div class="stat-sezione-sub">Inserisci i dati per i due anni selezionati. Il grafico mostra tutti gli anni con dati disponibili.</div>
+
+        <div id="stat-inc-fatturato" style="margin-bottom:18px;"></div>
+
+        <div class="stat-tabella-wrap" id="stat-tabella-fatturato"></div>
+
+        <div class="stat-chart-wrap">
+          <div id="stat-filtro-anni-fatturato" class="stat-anni-filtro"></div>
+          <canvas id="stat-canvas-fatturato" height="200" style="cursor:crosshair;display:block;max-width:100%;"></canvas>
+        </div>
+        <div id="stat-fat-progressivo"></div>
+      </div>
+
+      <!-- ===== UTILI ===== -->
+      <div class="stat-sezione-card">
+        <div class="stat-sezione-title">&#128184; Utili Mensili</div>
+        <div class="stat-sezione-sub">Inserisci i dati per i due anni selezionati. Il grafico mostra tutti gli anni con dati disponibili.</div>
+
+        <div id="stat-inc-utili" style="margin-bottom:18px;"></div>
+
+        <div class="stat-tabella-wrap" id="stat-tabella-utili"></div>
+
+        <div class="stat-chart-wrap">
+          <div id="stat-filtro-anni-utili" class="stat-anni-filtro"></div>
+          <canvas id="stat-canvas-utili" height="200" style="cursor:crosshair;display:block;max-width:100%;"></canvas>
+        </div>
+      </div>
+
+    </div><!-- /stat-az-content -->
+
+    <!-- ===== STATISTICHE PERSONALI DELLE PERSONE DELL'AZIENDA ===== -->
+    <div class="stat-sezione-card" id="stat-persone-wrap" style="display:none;">
+      <div class="stat-sezione-title">&#128101; Statistiche personali &#8212; <span id="stat-persone-azienda" style="color:var(--accento);"></span></div>
+      <div class="stat-sezione-sub">Per ogni persona: la sua statistica, l'obiettivo personale, l'obiettivo del titolare e l'andamento mese per mese.</div>
+      <div id="stat-persone-content"></div>
+    </div>
+
+    <div id="stat-az-empty" class="empty-state" style="display:none;margin-top:32px;">
+      <div class="empty-state-icon">&#127970;</div>
+      <div class="empty-state-text">Nessuna azienda presente. Aggiungi partner e clienti nella sezione Clienti.</div>
+    </div>
+
+  </div>
 </div>
+
+<!-- ===== SCHEDA CLIENTE — OVERLAY ===== -->
+<div id="scheda-cliente-overlay" class="scheda-cliente-overlay" style="display:none;" onclick="if(event.target===this)closeSchedaCliente()">
+  <div class="scheda-cliente-box" role="dialog" aria-modal="true" aria-label="Scheda cliente">
+    <button class="scheda-chiudi" onclick="closeSchedaCliente()" aria-label="Chiudi">&#215;</button>
+    <div id="scheda-cliente-content"></div>
+  </div>
+</div>
+
 
 <!-- ===== PAGE 8: INVENTARIO ===== -->
 <div class="page" id="page-inventario">
@@ -9273,6 +9281,1527 @@ function _downloadFallback(blob, filename) {
 </script>
 <!-- ===== FINE MODULO COMUNE FATTURAZIONE ===== -->
 
+<!-- ===== STATISTICHE AZIENDALI, STATISTICHE PERSONALI, SCHEDA CLIENTE E CARTELLINA (2026-12-08) ===== -->
+<script>
+// ===== STATISTICHE — FATTURATO E UTILI PER AZIENDA =====
+
+var MESI_NOMI_STAT = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno',
+                      'Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+
+function getAziendeList() {
+  var aziende = [];
+  (state.partners || []).forEach(function(p) {
+    (p.consulenti || []).forEach(function(c) {
+      (c.aziende || []).forEach(function(az) {
+        if (az.name) aziende.push({ id: az.id, name: az.name });
+      });
+    });
+  });
+  aziende.sort(function(a, b) { return a.name.localeCompare(b.name, 'it'); });
+  return aziende;
+}
+
+function findAziendaId(nomeAzienda) {
+  if (!nomeAzienda) return null;
+  for (var i = 0; i < (state.partners || []).length; i++) {
+    var p = state.partners[i];
+    for (var j = 0; j < (p.consulenti || []).length; j++) {
+      var c = p.consulenti[j];
+      for (var k = 0; k < (c.aziende || []).length; k++) {
+        var az = c.aziende[k];
+        if (az.name === nomeAzienda) return az.id;
+      }
+    }
+  }
+  return null;
+}
+
+function checkAlertFatturatiConsecutivi(azId) {
+  if (!azId || !state.statistiche || !state.statistiche[azId]) return false;
+  var fatturato = (state.statistiche[azId].fatturato) || {};
+  // Parsa l'edizione corrente per individuare i 3 mesi di riferimento
+  var MESI_NOMI_CHK = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno',
+                       'Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+  var parts = (state.edition || '').trim().split(' ');
+  var meseEd = MESI_NOMI_CHK.indexOf(parts[0]); // 0-based
+  var annoEd = parseInt(parts[1]);
+  if (meseEd < 0 || isNaN(annoEd)) return false;
+  // Restituisce la chiave YYYY-MM per un mese 0-based (gestisce cambio anno)
+  function _meseKey(anno, m0) {
+    if (m0 < 0) { anno--; m0 += 12; }
+    var mm = (m0 + 1) < 10 ? '0' + (m0 + 1) : String(m0 + 1);
+    return String(anno) + '-' + mm;
+  }
+  var k3 = _meseKey(annoEd, meseEd - 3); // 3 mesi prima dell'edizione
+  var k2 = _meseKey(annoEd, meseEd - 2); // 2 mesi prima
+  var k1 = _meseKey(annoEd, meseEd - 1); // 1 mese prima
+  var v3 = parseFloat(fatturato[k3]);
+  var v2 = parseFloat(fatturato[k2]);
+  var v1 = parseFloat(fatturato[k1]);
+  if (isNaN(v3) || isNaN(v2) || isNaN(v1)) return false;
+  // Simbolo se: mese m-2 < mese m-3 E mese m-1 < mese m-2
+  return v2 < v3 && v1 < v2;
+}
+
+function salvaStatisticaValore(azId, tipo, anno, mese, valore) {
+  if (!state.statistiche) state.statistiche = {};
+  if (!state.statistiche[azId]) state.statistiche[azId] = { fatturato: {}, utili: {} };
+  if (!state.statistiche[azId][tipo]) state.statistiche[azId][tipo] = {};
+  var mm = mese < 10 ? '0' + mese : String(mese);
+  var key = String(anno) + '-' + mm;
+  var parsed = parseFloat(valore);
+  if (valore === '' || isNaN(parsed)) {
+    delete state.statistiche[azId][tipo][key];
+  } else {
+    state.statistiche[azId][tipo][key] = parsed;
+  }
+  save();
+  setTimeout(function() {
+    aggiornaRiepilogoStatistiche();
+    if (tipo === 'fatturato') renderProgressivoFatturato(); // aggiorna il progressivo in tempo reale
+    var selAz2 = document.getElementById('stat-azienda-select');
+    var elCorr2 = document.getElementById('stat-anno-corrente');
+    var elPrec2 = document.getElementById('stat-anno-prec');
+    if (!selAz2 || !elCorr2 || !elPrec2 || !selAz2.value) return;
+    var aC2 = parseInt(elCorr2.value) || new Date().getFullYear();
+    var aP2 = parseInt(elPrec2.value) || (aC2 - 1);
+    disegnaGraficoStatistiche('stat-canvas-fatturato', aP2, aC2, selAz2.value, 'fatturato');
+    disegnaGraficoStatistiche('stat-canvas-utili', aP2, aC2, selAz2.value, 'utili');
+    aggiornaFiltroAnni('fatturato', selAz2.value);
+    aggiornaFiltroAnni('utili', selAz2.value);
+  }, 80);
+}
+
+// Palette colori per la modalità multi-anno
+var STAT_COLORI_ANNI = ['#b3458c','#d4a843','#3dbf8a','#5b9bd5','#e05555','#b56ce2','#f08c3a','#8fa8b8'];
+
+// Strutture in-memory per tooltip e filtro anni
+var statPuntiDisegnati = {}; // canvasId -> [{anno, mese, x, y, val}]
+var statAnniAttivi = {};     // canvasId -> { annoStr: true/false }
+
+function onStatTuttiAnni(tipo) {
+  var selAz = document.getElementById('stat-azienda-select');
+  if (!selAz || !selAz.value) return;
+  var elCorr = document.getElementById('stat-anno-corrente');
+  var elPrec = document.getElementById('stat-anno-prec');
+  var aC = parseInt(elCorr ? elCorr.value : '') || new Date().getFullYear();
+  var aP = parseInt(elPrec ? elPrec.value : '') || (aC - 1);
+  var canvasId = 'stat-canvas-' + tipo;
+  var checkId = 'stat-tutti-' + tipo;
+  var checkEl = document.getElementById(checkId);
+  var tuttiMode = checkEl && checkEl.checked;
+  // Reset filtro quando si toglie il checkbox tutti-anni
+  if (!tuttiMode) {
+    delete statAnniAttivi[canvasId];
+  }
+  disegnaGraficoStatistiche(canvasId, aP, aC, selAz.value, tipo);
+  aggiornaFiltroAnni(tipo, selAz.value);
+}
+
+function aggiornaFiltroAnni(tipo, azId) {
+  var canvasId = 'stat-canvas-' + tipo;
+  var filtroDiv = document.getElementById('stat-filtro-anni-' + tipo);
+  if (!filtroDiv) return;
+
+  // Raccoglie anni disponibili (filtro sempre visibile — nessun toggle)
+  var dati = (state.statistiche && state.statistiche[azId] && state.statistiche[azId][tipo]) || {};
+  var anniSet = {};
+  var chiavi = Object.keys(dati);
+  for (var ki = 0; ki < chiavi.length; ki++) {
+    var annoKey = chiavi[ki].split('-')[0];
+    if (annoKey && dati[chiavi[ki]] !== undefined) anniSet[annoKey] = true;
+  }
+  var anniDisp = Object.keys(anniSet).map(Number).sort();
+  if (anniDisp.length === 0) { filtroDiv.style.display = 'none'; return; }
+
+  // Inizializza filtro se non esiste
+  if (!statAnniAttivi[canvasId]) {
+    statAnniAttivi[canvasId] = {};
+    for (var ai2 = 0; ai2 < anniDisp.length; ai2++) {
+      statAnniAttivi[canvasId][String(anniDisp[ai2])] = true;
+    }
+  } else {
+    // Aggiungi nuovi anni trovati come attivi di default
+    for (var ai3 = 0; ai3 < anniDisp.length; ai3++) {
+      var aStr3 = String(anniDisp[ai3]);
+      if (statAnniAttivi[canvasId][aStr3] === undefined) {
+        statAnniAttivi[canvasId][aStr3] = true;
+      }
+    }
+  }
+
+  // Costruisci HTML checkbox-legenda
+  var html = '';
+  for (var lgi = 0; lgi < anniDisp.length; lgi++) {
+    var annoLg = anniDisp[lgi];
+    var colLg = STAT_COLORI_ANNI[lgi % STAT_COLORI_ANNI.length];
+    var checked = statAnniAttivi[canvasId][String(annoLg)] !== false ? 'checked' : '';
+    html += '<label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:0.78rem;color:var(--testo-muted);user-select:none;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">'
+          + '<span style="display:inline-block;width:14px;height:3px;border-radius:2px;background:' + colLg + ';flex-shrink:0;"></span>'
+          + '<input type="checkbox" ' + checked + ' onchange="onFiltroAnnoChange(\'' + tipo + '\',\'' + String(annoLg) + '\',this.checked)" style="cursor:pointer;accent-color:' + colLg + ';margin:0;">'
+          + '<span>' + String(annoLg) + '</span>'
+          + '</label>';
+  }
+  filtroDiv.innerHTML = html;
+  filtroDiv.style.display = 'flex';
+}
+
+function onFiltroAnnoChange(tipo, annoStr, attivo) {
+  var canvasId = 'stat-canvas-' + tipo;
+  if (!statAnniAttivi[canvasId]) statAnniAttivi[canvasId] = {};
+  statAnniAttivi[canvasId][annoStr] = attivo;
+  var selAz = document.getElementById('stat-azienda-select');
+  if (!selAz || !selAz.value) return;
+  var elCorr = document.getElementById('stat-anno-corrente');
+  var elPrec = document.getElementById('stat-anno-prec');
+  var aC = parseInt(elCorr ? elCorr.value : '') || new Date().getFullYear();
+  var aP = parseInt(elPrec ? elPrec.value : '') || (aC - 1);
+  disegnaGraficoStatistiche(canvasId, aP, aC, selAz.value, tipo);
+}
+
+function disegnaGraficoStatistiche(canvasId, annoPrec, annoCorr, azId, tipo) {
+  var canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  var W = Math.max((canvas.parentElement ? canvas.parentElement.clientWidth : 400) - 32, 280);
+  var H = 210;
+  canvas.width = W; canvas.height = H;
+  ctx.clearRect(0, 0, W, H);
+
+  var dati = (state.statistiche && state.statistiche[azId] && state.statistiche[azId][tipo]) || {};
+
+  // Multi-anno: mostra sempre tutti gli anni disponibili (filtro via checkboxes)
+  var tuttiAnni = true;
+
+  // Raccoglie tutti gli anni con dati presenti
+  var anniSet = {};
+  var chiavi = Object.keys(dati);
+  for (var ki = 0; ki < chiavi.length; ki++) {
+    var annoKey = chiavi[ki].split('-')[0];
+    if (annoKey && dati[chiavi[ki]] !== undefined) anniSet[annoKey] = true;
+  }
+  var tuttiAnniDisp = Object.keys(anniSet).map(Number).sort();
+
+  // Anni da visualizzare
+  var anniDaMostrare;
+  if (tuttiAnni && tuttiAnniDisp.length > 0) {
+    // Applica filtro per anno se presente
+    var filtroAnni = statAnniAttivi[canvasId];
+    if (filtroAnni) {
+      anniDaMostrare = tuttiAnniDisp.filter(function(a) { return filtroAnni[String(a)] !== false; });
+      if (anniDaMostrare.length === 0) anniDaMostrare = tuttiAnniDisp; // fallback: mostra tutti se nessuno selezionato
+    } else {
+      anniDaMostrare = tuttiAnniDisp;
+    }
+  } else {
+    anniDaMostrare = annoPrec === annoCorr ? [annoCorr] : [annoPrec, annoCorr];
+  }
+
+  // Calcola maxVal
+  var allVals = [];
+  for (var ai = 0; ai < anniDaMostrare.length; ai++) {
+    for (var m = 1; m <= 12; m++) {
+      var mm = m < 10 ? '0' + m : String(m);
+      var v = dati[String(anniDaMostrare[ai]) + '-' + mm];
+      if (v !== undefined) allVals.push(v);
+    }
+  }
+  if (allVals.length === 0) {
+    ctx.fillStyle = '#8fa8b8'; ctx.font = '13px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Nessun dato inserito', W / 2, H / 2);
+    return;
+  }
+  var maxVal = Math.max.apply(null, allVals);
+  var minVal = Math.min.apply(null, allVals);
+  if (minVal > 0) minVal = 0;    // scala parte da 0 se tutti i valori sono positivi
+  if (maxVal < 0) maxVal = 0;    // se tutti negativi, il massimo è 0
+  if (maxVal === minVal) maxVal = minVal + 1; // evita divisione per zero
+  var rangeVal = maxVal - minVal;
+
+  // Legenda in alto
+  var legRighe = Math.ceil(anniDaMostrare.length / 4);
+  var padL = 68, padR = 16, padT = legRighe * 18 + 8, padB = 36;
+  var chartW = W - padL - padR;
+  var chartH = H - padT - padB;
+  var stepX = chartW / 11;
+
+  // Griglia Y
+  ctx.lineWidth = 1;
+  for (var s = 0; s <= 4; s++) {
+    var gy = padT + chartH - (s / 4) * chartH;
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+    var labVal = minVal + (s / 4) * rangeVal;
+    var lab = Math.abs(labVal) >= 1000
+      ? ((labVal / 1000).toFixed(0) + 'k')
+      : Math.round(labVal).toString();
+    ctx.fillStyle = '#8fa8b8'; ctx.font = '10px Segoe UI'; ctx.textAlign = 'right';
+    ctx.fillText('€' + lab, padL - 4, gy + 3);
+  }
+
+  // Linea dello zero (solo se il range include valori negativi)
+  if (minVal < 0) {
+    var zeroY = padT + chartH - ((0 - minVal) / rangeVal) * chartH;
+    ctx.strokeStyle = 'rgba(255,255,255,0.38)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(W - padR, zeroY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#aabbc8'; ctx.font = '9px Segoe UI'; ctx.textAlign = 'right';
+    ctx.fillText('€0', padL - 4, zeroY + 3);
+  }
+
+  // Etichette X
+  var mini = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  ctx.fillStyle = '#8fa8b8'; ctx.font = '9px Segoe UI'; ctx.textAlign = 'center';
+  for (var mx = 0; mx < 12; mx++) ctx.fillText(mini[mx], padL + mx * stepX, H - 8);
+
+  // Funzione smooth Catmull-Rom → Bézier cubica
+  function disegnaLinea(data, colore, tratteggio) {
+    // Raccoglie segmenti contigui di punti non-null
+    var segmenti = [], seg = [];
+    for (var di = 0; di < data.length; di++) {
+      if (data[di] === null) {
+        if (seg.length > 0) { segmenti.push(seg); seg = []; }
+      } else {
+        seg.push({ x: padL + di * stepX, y: padT + chartH - ((data[di] - minVal) / rangeVal) * chartH });
+      }
+    }
+    if (seg.length > 0) segmenti.push(seg);
+
+    ctx.strokeStyle = colore; ctx.lineWidth = 2;
+    ctx.setLineDash(tratteggio || []);
+
+    for (var si = 0; si < segmenti.length; si++) {
+      var pts = segmenti[si];
+      if (pts.length < 2) continue; // solo dot, gestito dopo
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (var pi = 0; pi < pts.length - 1; pi++) {
+        var p0 = pts[Math.max(0, pi - 1)];
+        var p1 = pts[pi];
+        var p2 = pts[pi + 1];
+        var p3 = pts[Math.min(pts.length - 1, pi + 2)];
+        // Catmull-Rom: punti di controllo Bézier
+        var cp1x = p1.x + (p2.x - p0.x) / 6;
+        var cp1y = p1.y + (p2.y - p0.y) / 6;
+        var cp2x = p2.x - (p3.x - p1.x) / 6;
+        var cp2y = p2.y - (p3.y - p1.y) / 6;
+        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Dot sui punti reali (tutti i segmenti)
+    for (var si2 = 0; si2 < segmenti.length; si2++) {
+      for (var pi2 = 0; pi2 < segmenti[si2].length; pi2++) {
+        var pt = segmenti[si2][pi2];
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = colore; ctx.fill();
+      }
+    }
+  }
+
+  // Assegna colore per anno
+  function coloreAnno(anno, idx) {
+    if (!tuttiAnni) {
+      return anno === annoCorr ? '#b3458c' : '#8fa8b8';
+    }
+    return STAT_COLORI_ANNI[idx % STAT_COLORI_ANNI.length];
+  }
+  function trattAnno(anno) {
+    return (!tuttiAnni && anno === annoPrec && anno !== annoCorr) ? [4, 3] : [];
+  }
+
+  // Azzera punti per tooltip
+  statPuntiDisegnati[canvasId] = [];
+
+  // Disegna linee
+  for (var li = 0; li < anniDaMostrare.length; li++) {
+    var annoL = anniDaMostrare[li];
+    var dataAnno = [];
+    for (var ml = 1; ml <= 12; ml++) {
+      var mml = ml < 10 ? '0' + ml : String(ml);
+      var vl = dati[String(annoL) + '-' + mml];
+      dataAnno.push(vl !== undefined ? vl : null);
+      // Accumula punto per tooltip
+      if (vl !== undefined && vl !== null) {
+        statPuntiDisegnati[canvasId].push({
+          anno: annoL,
+          mese: ml,
+          x: padL + (ml - 1) * stepX,
+          y: padT + chartH - ((vl - minVal) / rangeVal) * chartH,
+          val: vl
+        });
+      }
+    }
+    disegnaLinea(dataAnno, coloreAnno(annoL, li), trattAnno(annoL));
+  }
+
+  // Legenda in alto (max 4 per riga)
+  var legX = padL, legY = 14, perRiga = 0;
+  ctx.font = '10px Segoe UI'; ctx.textAlign = 'left';
+  for (var lgi = 0; lgi < anniDaMostrare.length; lgi++) {
+    var annoLg = anniDaMostrare[lgi];
+    var colLg = coloreAnno(annoLg, lgi);
+    var trLg = trattAnno(annoLg);
+    ctx.setLineDash(trLg); ctx.strokeStyle = colLg; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(legX, legY); ctx.lineTo(legX + 18, legY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = colLg;
+    ctx.fillText(String(annoLg), legX + 22, legY + 4);
+    legX += 62;
+    perRiga++;
+    if (perRiga >= 4) { legX = padL; legY += 18; perRiga = 0; }
+  }
+}
+
+function aggiornaRiepilogoStatistiche() {
+  var selAz = document.getElementById('stat-azienda-select');
+  if (!selAz || !selAz.value) return;
+  var azId = selAz.value;
+  var annoCorr = parseInt((document.getElementById('stat-anno-corrente') || {}).value) || new Date().getFullYear();
+  var annoPrec = parseInt((document.getElementById('stat-anno-prec') || {}).value) || (annoCorr - 1);
+  var statAz = (state.statistiche && state.statistiche[azId]) || {};
+  var stFatt = statAz.fatturato || {}, stUtil = statAz.utili || {};
+  var totFP = 0, totFC = 0, totUP = 0, totUC = 0;
+  for (var mr = 1; mr <= 12; mr++) {
+    var mmr = mr < 10 ? '0' + mr : String(mr);
+    var kPr = String(annoPrec) + '-' + mmr;
+    var kCr = String(annoCorr) + '-' + mmr;
+    if (stFatt[kPr] !== undefined) totFP += stFatt[kPr];
+    if (stFatt[kCr] !== undefined) totFC += stFatt[kCr];
+    if (stUtil[kPr] !== undefined) totUP += stUtil[kPr];
+    if (stUtil[kCr] !== undefined) totUC += stUtil[kCr];
+  }
+  function incCard(label, prec, corr, annoPr, annoCr) {
+    if (prec === 0 && corr === 0) return '<div style="color:var(--testo-muted);font-size:0.82rem;padding:6px 0;">Nessun dato per ' + label.toLowerCase() + '.</div>';
+    var inc = prec > 0 ? ((corr - prec) / prec * 100).toFixed(1) : null;
+    var col = inc !== null ? (parseFloat(inc) >= 0 ? 'var(--success)' : 'var(--danger)') : 'var(--testo-muted)';
+    var segno = inc !== null && parseFloat(inc) >= 0 ? '+' : '';
+    var bordCol = inc !== null && parseFloat(inc) >= 0 ? 'rgba(61,191,138,0.3)' : 'rgba(224,85,85,0.3)';
+    var bgCol   = inc !== null && parseFloat(inc) >= 0 ? 'rgba(61,191,138,0.08)' : 'rgba(224,85,85,0.08)';
+    return '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:4px 0;">'
+      + '<div><div style="font-size:0.65rem;color:var(--testo-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">' + label + ' ' + annoPr + '</div>'
+      + '<div style="font-size:1rem;font-weight:700;color:var(--testo-muted);">' + formatEur(prec) + '</div></div>'
+      + '<div style="color:var(--testo-muted);font-size:1.2rem;">&#8594;</div>'
+      + '<div><div style="font-size:0.65rem;color:var(--testo-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">' + label + ' ' + annoCr + '</div>'
+      + '<div style="font-size:1rem;font-weight:700;color:var(--testo-chiaro);">' + formatEur(corr) + '</div></div>'
+      + (inc !== null
+          ? '<div style="background:' + bgCol + ';border:1px solid ' + bordCol + ';border-radius:8px;padding:8px 16px;text-align:center;">'
+            + '<div style="font-size:0.62rem;color:var(--testo-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;">Incremento</div>'
+            + '<div style="font-size:1.2rem;font-weight:800;color:' + col + ';">' + segno + inc + '%</div>'
+            + '<div style="font-size:0.62rem;color:var(--testo-muted);margin-top:3px;">(' + formatEur(corr) + ' &#8722; ' + formatEur(prec) + ') / ' + formatEur(prec) + ' &#215; 100</div>'
+            + '</div>'
+          : '')
+      + '</div>';
+  }
+  var elFatt = document.getElementById('stat-inc-fatturato');
+  var elUtil = document.getElementById('stat-inc-utili');
+  if (elFatt) elFatt.innerHTML = incCard('Fatturato', totFP, totFC, annoPrec, annoCorr);
+  if (elUtil) elUtil.innerHTML = incCard('Utili', totUP, totUC, annoPrec, annoCorr);
+}
+
+/**
+ * Tabella fatturato progressivo (da inizio anno) mese per mese:
+ * totale cumulato anno corrente vs anno precedente fino allo stesso mese, con variazione %.
+ * I mesi senza dato contano come 0 nel progressivo. (Come nel portale MBS Emilia.)
+ */
+function renderProgressivoFatturato() {
+  var div = document.getElementById('stat-fat-progressivo');
+  if (!div) return;
+  var selAz = document.getElementById('stat-azienda-select');
+  if (!selAz || !selAz.value) { div.innerHTML = ''; return; }
+  var azId = selAz.value;
+  var annoCorr = parseInt((document.getElementById('stat-anno-corrente') || {}).value) || new Date().getFullYear();
+  var annoPrec = parseInt((document.getElementById('stat-anno-prec') || {}).value) || (annoCorr - 1);
+  var dati = (state.statistiche && state.statistiche[azId] && state.statistiche[azId].fatturato) || {};
+
+  function val(anno, m) {
+    var k = String(anno) + '-' + (m < 10 ? '0' + m : String(m));
+    var v = dati[k];
+    return (v === undefined || v === null || isNaN(parseFloat(v))) ? null : parseFloat(v);
+  }
+
+  // Ultimo mese con almeno un dato in uno dei due anni
+  var ultimo = 0;
+  for (var u = 1; u <= 12; u++) {
+    if (val(annoCorr, u) !== null || val(annoPrec, u) !== null) ultimo = u;
+  }
+  if (ultimo === 0) { div.innerHTML = ''; return; }
+
+  var nd = '<span style="color:var(--testo-muted);">&#8212;</span>';
+  var thBase = 'padding:8px 10px;font-size:0.68rem;letter-spacing:0.06em;text-transform:uppercase;border-bottom:1px solid rgba(179,69,140,0.2);';
+  var html = '<div style="margin-top:18px;">'
+    + '<div style="color:var(--accento);font-weight:700;font-size:0.85rem;margin-bottom:8px;">&#128202;&nbsp;Fatturato progressivo da inizio anno &#8212; ' + annoCorr + ' vs ' + annoPrec + '</div>'
+    + '<div class="stat-tabella-wrap" style="overflow-x:auto;">'
+    + '<table style="width:100%;min-width:420px;border-collapse:collapse;">'
+    + '<thead><tr>'
+    + '<th style="text-align:left;color:var(--accento);' + thBase + '">Fino a</th>'
+    + '<th style="text-align:right;color:var(--accento);' + thBase + '">Progressivo ' + annoCorr + '</th>'
+    + '<th style="text-align:right;color:var(--testo-muted);' + thBase + '">Progressivo ' + annoPrec + '</th>'
+    + '<th style="text-align:right;color:var(--testo-muted);' + thBase + '">Variazione %</th>'
+    + '</tr></thead><tbody>';
+
+  var cumC = 0, cumP = 0;
+  for (var m = 1; m <= ultimo; m++) {
+    var vC = val(annoCorr, m), vP = val(annoPrec, m);
+    cumC += vC || 0;
+    cumP += vP || 0;
+    var pctHtml = nd;
+    if (vC !== null && cumP > 0) {
+      var inc = ((cumC - cumP) / cumP * 100).toFixed(1);
+      var col = parseFloat(inc) >= 0 ? 'var(--success)' : 'var(--danger)';
+      pctHtml = '<span style="color:' + col + ';font-weight:700;">' + (parseFloat(inc) >= 0 ? '+' : '') + inc + '%</span>';
+    }
+    html += '<tr style="border-bottom:1px solid rgba(255,255,255,0.04);">'
+      + '<td style="padding:7px 10px;color:var(--testo-chiaro);font-size:0.83rem;">' + MESI_NOMI_STAT[m - 1] + '</td>'
+      + '<td style="text-align:right;padding:7px 10px;color:var(--testo-chiaro);font-weight:700;font-size:0.83rem;">' + (vC !== null ? formatEur(cumC) : nd) + '</td>'
+      + '<td style="text-align:right;padding:7px 10px;color:var(--testo-muted);font-size:0.83rem;">' + (cumP > 0 ? formatEur(cumP) : nd) + '</td>'
+      + '<td style="text-align:right;padding:7px 10px;">' + pctHtml + '</td>'
+      + '</tr>';
+  }
+  html += '</tbody></table></div></div>';
+  div.innerHTML = html;
+}
+
+function renderStatAziendali() {
+  var aziende = getAziendeList();
+  var selAz = document.getElementById('stat-azienda-select');
+  if (!selAz) return;
+  var prevVal = selAz.value;
+  var opzioni = '<option value="">&#8212; Seleziona azienda &#8212;</option>';
+  for (var i = 0; i < aziende.length; i++) {
+    opzioni += '<option value="' + aziende[i].id + '"' + (aziende[i].id === prevVal ? ' selected' : '') + '>' + escHtml(aziende[i].name) + '</option>';
+  }
+  opzioni += _statOpzioniOrfane(prevVal);
+  selAz.innerHTML = opzioni;
+  if (prevVal) selAz.value = prevVal;
+
+  var elCorr = document.getElementById('stat-anno-corrente');
+  var elPrec = document.getElementById('stat-anno-prec');
+  var annoCorr = parseInt(elCorr ? elCorr.value : '');
+  if (!annoCorr || isNaN(annoCorr)) { annoCorr = new Date().getFullYear(); if (elCorr) elCorr.value = annoCorr; }
+  var annoPrec = parseInt(elPrec ? elPrec.value : '');
+  if (!annoPrec || isNaN(annoPrec)) { annoPrec = annoCorr - 1; if (elPrec) elPrec.value = annoPrec; }
+
+  var azId = selAz.value;
+  var content = document.getElementById('stat-az-content');
+  var emptyEl = document.getElementById('stat-az-empty');
+
+  if (!azId || azId.indexOf('__nome__:') === 0) {
+    if (content) content.style.display = 'none';
+    if (emptyEl) emptyEl.style.display = (getAziendeList().length === 0) ? '' : 'none';
+    return;
+  }
+  if (content) content.style.display = '';
+  if (emptyEl) emptyEl.style.display = 'none';
+
+  var statAz = (state.statistiche && state.statistiche[azId]) || {};
+
+  function buildTabella(tipo) {
+    var dati = statAz[tipo] || {};
+    var inputStyle = 'background:transparent;border:1px solid rgba(179,69,140,0.2);border-radius:5px;'
+      + 'color:var(--testo-chiaro);padding:3px 7px;width:115px;text-align:right;'
+      + 'font-size:0.82rem;font-family:inherit;outline:none;';
+    var html = '<table style="width:100%;border-collapse:collapse;">'
+      + '<thead><tr>'
+      + '<th style="text-align:left;padding:8px 10px;color:var(--accento);font-size:0.68rem;letter-spacing:0.06em;text-transform:uppercase;border-bottom:1px solid rgba(179,69,140,0.2);">Mese</th>'
+      + '<th style="text-align:right;padding:8px 10px;color:var(--testo-muted);font-size:0.68rem;letter-spacing:0.06em;text-transform:uppercase;border-bottom:1px solid rgba(179,69,140,0.2);">' + annoPrec + '</th>'
+      + '<th style="text-align:right;padding:8px 10px;color:var(--accento);font-size:0.68rem;letter-spacing:0.06em;text-transform:uppercase;border-bottom:1px solid rgba(179,69,140,0.2);">' + annoCorr + '</th>'
+      + '<th style="text-align:right;padding:8px 10px;color:var(--testo-muted);font-size:0.68rem;letter-spacing:0.06em;text-transform:uppercase;border-bottom:1px solid rgba(179,69,140,0.2);">Incr. %</th>'
+      + '</tr></thead><tbody>';
+    var totP = 0, totC = 0;
+    for (var mt = 1; mt <= 12; mt++) {
+      var mmt = mt < 10 ? '0' + mt : String(mt);
+      var kPt = String(annoPrec) + '-' + mmt;
+      var kCt = String(annoCorr) + '-' + mmt;
+      var vPt = dati[kPt];
+      var vCt = dati[kCt];
+      if (vPt !== undefined) totP += vPt;
+      if (vCt !== undefined) totC += vCt;
+      var incrHtml = '<span style="color:var(--testo-muted);">&#8212;</span>';
+      if (vPt !== undefined && vCt !== undefined && vPt !== 0) {
+        var inc3 = ((vCt - vPt) / vPt * 100).toFixed(1);
+        var col3 = parseFloat(inc3) >= 0 ? 'var(--success)' : 'var(--danger)';
+        incrHtml = '<span style="color:' + col3 + ';font-weight:700;">' + (parseFloat(inc3) >= 0 ? '+' : '') + inc3 + '%</span>';
+      }
+      html += '<tr style="border-bottom:1px solid rgba(255,255,255,0.04);">'
+        + '<td style="padding:7px 10px;color:var(--testo-chiaro);font-size:0.83rem;">' + MESI_NOMI_STAT[mt - 1] + '</td>'
+        + '<td style="text-align:right;padding:7px 10px;"><input type="number" min="0" step="100"'
+        + ' value="' + (vPt !== undefined ? vPt : '') + '" placeholder="—"'
+        + ' data-az="' + azId + '" data-tipo="' + tipo + '" data-anno="' + annoPrec + '" data-mese="' + mt + '"'
+        + ' style="' + inputStyle + '"'
+        + ' onchange="salvaStatisticaValore(this.dataset.az,this.dataset.tipo,parseInt(this.dataset.anno),parseInt(this.dataset.mese),this.value)"'
+        + ' onfocus="this.style.borderColor=\'var(--accento)\'" onblur="this.style.borderColor=\'rgba(179,69,140,0.2)\'"></td>'
+        + '<td style="text-align:right;padding:7px 10px;"><input type="number" min="0" step="100"'
+        + ' value="' + (vCt !== undefined ? vCt : '') + '" placeholder="—"'
+        + ' data-az="' + azId + '" data-tipo="' + tipo + '" data-anno="' + annoCorr + '" data-mese="' + mt + '"'
+        + ' style="' + inputStyle + '"'
+        + ' onchange="salvaStatisticaValore(this.dataset.az,this.dataset.tipo,parseInt(this.dataset.anno),parseInt(this.dataset.mese),this.value)"'
+        + ' onfocus="this.style.borderColor=\'var(--accento)\'" onblur="this.style.borderColor=\'rgba(179,69,140,0.2)\'"></td>'
+        + '<td style="text-align:right;padding:7px 10px;">' + incrHtml + '</td>'
+        + '</tr>';
+    }
+    var totIncrHtml = '<span style="color:var(--testo-muted);">&#8212;</span>';
+    if (totP > 0) {
+      var ti = ((totC - totP) / totP * 100).toFixed(1);
+      var colTot = parseFloat(ti) >= 0 ? 'var(--success)' : 'var(--danger)';
+      totIncrHtml = '<span style="color:' + colTot + ';font-weight:800;">' + (parseFloat(ti) >= 0 ? '+' : '') + ti + '%</span>';
+    }
+    html += '<tr style="border-top:1px solid rgba(179,69,140,0.2);background:rgba(179,69,140,0.05);">'
+      + '<td style="padding:8px 10px;color:var(--accento);font-weight:700;font-size:0.73rem;text-transform:uppercase;letter-spacing:0.04em;">Totale anno</td>'
+      + '<td style="text-align:right;padding:8px 10px;color:var(--testo-muted);font-weight:600;font-size:0.83rem;">' + (totP > 0 ? formatEur(totP) : '&#8212;') + '</td>'
+      + '<td style="text-align:right;padding:8px 10px;color:var(--testo-chiaro);font-weight:700;font-size:0.83rem;">' + (totC > 0 ? formatEur(totC) : '&#8212;') + '</td>'
+      + '<td style="text-align:right;padding:8px 10px;">' + totIncrHtml + '</td>'
+      + '</tr></tbody></table>';
+    return html;
+  }
+
+  var tabFatt = document.getElementById('stat-tabella-fatturato');
+  var tabUtil = document.getElementById('stat-tabella-utili');
+  if (tabFatt) tabFatt.innerHTML = buildTabella('fatturato');
+  if (tabUtil) tabUtil.innerHTML = buildTabella('utili');
+
+  aggiornaRiepilogoStatistiche();
+  renderProgressivoFatturato();
+
+  setTimeout(function() {
+    disegnaGraficoStatistiche('stat-canvas-fatturato', annoPrec, annoCorr, azId, 'fatturato');
+    disegnaGraficoStatistiche('stat-canvas-utili', annoPrec, annoCorr, azId, 'utili');
+    aggiornaFiltroAnni('fatturato', azId);
+    aggiornaFiltroAnni('utili', azId);
+    addCanvasTooltip('stat-canvas-fatturato');
+    addCanvasTooltip('stat-canvas-utili');
+  }, 40);
+}
+
+// ===== TOOLTIP GRAFICO STATISTICHE =====
+
+(function() {
+  // Crea div tooltip
+  var tooltipDiv = document.createElement('div');
+  tooltipDiv.id = 'stat-tooltip-ab';
+  tooltipDiv.style.cssText = 'position:fixed;background:rgba(8,35,91,0.97);border:1px solid rgba(179,69,140,0.45);color:#e8f4f8;font-size:0.78rem;padding:7px 13px;border-radius:9px;pointer-events:none;display:none;z-index:9999;font-family:Segoe UI,sans-serif;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,0.5);';
+  document.body.appendChild(tooltipDiv);
+  window._statTooltipDiv = tooltipDiv;
+})();
+
+function addCanvasTooltip(canvasId) {
+  var canvas = document.getElementById(canvasId);
+  if (!canvas || canvas._abTooltipAdded) return;
+  canvas._abTooltipAdded = true;
+  var tip = window._statTooltipDiv;
+
+  canvas.addEventListener('mousemove', function(e) {
+    var pts = statPuntiDisegnati[canvasId];
+    if (!pts || pts.length === 0) { tip.style.display = 'none'; return; }
+    var rect = canvas.getBoundingClientRect();
+    // Scala coordinate schermo → canvas
+    var scaleX = canvas.width / rect.width;
+    var scaleY = canvas.height / rect.height;
+    var cx = (e.clientX - rect.left) * scaleX;
+    var cy = (e.clientY - rect.top) * scaleY;
+    // Trova punto più vicino
+    var minDist = Infinity, nearest = null;
+    for (var i = 0; i < pts.length; i++) {
+      var dx = pts[i].x - cx;
+      var dy = pts[i].y - cy;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < minDist) { minDist = d; nearest = pts[i]; }
+    }
+    var soglia = 30 * scaleX; // ~30px sullo schermo
+    if (!nearest || minDist > soglia) { tip.style.display = 'none'; return; }
+    var label = MESI_NOMI_STAT[nearest.mese - 1] + ' ' + nearest.anno + ': ' + formatEur(nearest.val);
+    tip.textContent = label;
+    tip.style.display = 'block';
+    // Posiziona con offset per non coprire il cursore, evita bordi schermo
+    var tx = e.clientX + 16;
+    var ty = e.clientY - 38;
+    if (tx + 200 > window.innerWidth) tx = e.clientX - 200;
+    if (ty < 8) ty = e.clientY + 14;
+    tip.style.left = tx + 'px';
+    tip.style.top = ty + 'px';
+  });
+
+  canvas.addEventListener('mouseleave', function() {
+    if (window._statTooltipDiv) window._statTooltipDiv.style.display = 'none';
+  });
+}
+
+// ===== STATISTICHE PERSONALI PER AZIENDA (MBS Manager, 2026-12-08) =====
+// La pagina Statistiche è strutturata come quella di Academy Beauty (fatturato e utili per azienda);
+// sotto, per l'azienda scelta, le statistiche personali di ogni persona (stessi dati di prima:
+// state.statisticheObiettivi, nessun dato spostato o cancellato).
+
+function renderStatistiche() {
+  renderStatAziendali();
+  renderStatPersone();
+}
+
+// Le vecchie funzioni del grafico mensile ridisegnano ora la sezione persone
+function renderGraficoMensile() { renderStatPersone(); }
+
+function _statNormAz(s) { return String(s || '').trim().toLowerCase(); }
+
+// Aziende che hanno statistiche personali ma non sono (più) nell'elenco Clienti:
+// restano raggiungibili dal menu, così nessun dato inserito diventa invisibile.
+function _statOpzioniOrfane(prevVal) {
+  var nomiAz = {};
+  getAziendeList().forEach(function(a) { nomiAz[_statNormAz(a.name)] = true; });
+  var orfane = {};
+  (state.statisticheObiettivi || []).forEach(function(p) {
+    var n = (p.azienda || '').trim();
+    if (n && !nomiAz[_statNormAz(n)]) orfane[n] = true;
+  });
+  var nomi = Object.keys(orfane).sort(function(a, b) { return a.localeCompare(b, 'it'); });
+  if (!nomi.length) return '';
+  return '<optgroup label="Solo statistiche personali (azienda non presente in Clienti)">'
+    + nomi.map(function(n) {
+        var v = '__nome__:' + n;
+        return '<option value="' + escHtml(v) + '"' + (v === prevVal ? ' selected' : '') + '>' + escHtml(n) + '</option>';
+      }).join('')
+    + '</optgroup>';
+}
+
+function _statAziendaSelNome() {
+  var sel = document.getElementById('stat-azienda-select');
+  if (!sel || !sel.value) return '';
+  if (sel.value.indexOf('__nome__:') === 0) return sel.value.slice(9);
+  var az = getAziendeList().find(function(a) { return a.id === sel.value; });
+  return az ? az.name : '';
+}
+
+function renderStatPersone() {
+  var wrap = document.getElementById('stat-persone-wrap');
+  var cont = document.getElementById('stat-persone-content');
+  if (!wrap || !cont) return;
+  var nomeAz = _statAziendaSelNome();
+  if (!nomeAz) { wrap.style.display = 'none'; cont.innerHTML = ''; return; }
+  wrap.style.display = '';
+  var titoloAz = document.getElementById('stat-persone-azienda');
+  if (titoloAz) titoloAz.textContent = nomeAz;
+
+  var lista = (state.statisticheObiettivi || []).filter(function(p) {
+    return _statNormAz(p.azienda) === _statNormAz(nomeAz);
+  }).sort(function(a, b) {
+    return ((a.cognome || '') + ' ' + (a.nome || '')).localeCompare((b.cognome || '') + ' ' + (b.nome || ''), 'it');
+  });
+
+  if (!lista.length) {
+    cont.innerHTML = '<div style="font-size:0.82rem;color:var(--testo-muted);font-style:italic;padding:6px 0;">'
+      + 'Nessuna persona di questa azienda. Le persone compaiono qui quando sono iscritte a un\'edizione: premi &quot;Aggiorna lista persone&quot;.</div>';
+    return;
+  }
+
+  var html = '';
+  lista.forEach(function(persona) {
+    var stats = persona.statistiche || [];
+    var dati = ' data-nome="' + escHtml(persona.nome || '') + '" data-cognome="' + escHtml(persona.cognome || '') + '" data-azienda="' + escHtml(persona.azienda || '') + '" data-consulente=""';
+    html += '<div class="partner-block" style="margin-bottom:18px;">'
+      + '<div class="partner-header" style="cursor:default;display:flex;align-items:center;gap:12px;padding:14px 20px;flex-wrap:wrap;">'
+      + '<div class="partner-dot"></div>'
+      + '<div style="flex:1;min-width:180px;">'
+      + '<div style="font-weight:700;font-size:1rem;color:var(--testo-chiaro);">' + escHtml(persona.cognome || '') + ' ' + escHtml(persona.nome || '') + '</div>'
+      + '<div style="font-size:0.78rem;margin-top:2px;">' + (persona.ruolo ? '<span style="color:var(--accento);">' + escHtml(persona.ruolo) + '</span>' : '<span style="color:var(--testo-muted);">Ruolo non indicato</span>') + '</div>'
+      + '</div>'
+      + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'
+      + '<span style="font-size:0.75rem;color:var(--testo-muted);">' + stats.length + (stats.length === 1 ? ' statistica' : ' statistiche') + '</span>'
+      + '<button class="btn btn-outline" style="font-size:0.75rem;padding:5px 12px;"' + dati + ' onclick="openSchedaClienteDirect(this)">Scheda cliente</button>'
+      + '<button class="btn btn-outline" style="font-size:0.75rem;padding:5px 12px;"' + dati + ' onclick="generaSchedaCartellina(this.dataset.nome, this.dataset.cognome, this.dataset.azienda, this.dataset.consulente)">Compila scheda cartellina</button>'
+      + '<button class="btn btn-outline" style="font-size:0.75rem;padding:5px 12px;" data-pid="' + escHtml(persona.id) + '" onclick="addStatistica(this.dataset.pid)">&#43; Aggiungi statistica</button>'
+      + '<button class="btn btn-danger" style="font-size:0.75rem;padding:5px 12px;" data-pid="' + escHtml(persona.id) + '" onclick="removePersonaStatistiche(this.dataset.pid)">&#215; Rimuovi persona</button>'
+      + '</div></div>'
+      + '<div style="padding:0 20px 20px;">';
+    if (!stats.length) {
+      html += '<div style="font-size:0.8rem;color:var(--testo-muted);font-style:italic;padding:12px 0;">Nessuna statistica inserita. Clicca &quot;+ Aggiungi statistica&quot; per iniziare.</div>';
+    }
+    stats.forEach(function(stat, si) { html += _statBloccoHtml(persona, stat, si); });
+    html += '</div></div>';
+  });
+  cont.innerHTML = html;
+
+  // Grafici dopo che il DOM è pronto
+  lista.forEach(function(persona) {
+    (persona.statistiche || []).forEach(function(stat) {
+      var vm = stat.valoriMensili || {};
+      var anniDisp = Object.keys(vm).sort();
+      if (!anniDisp.length) return;
+      var colorMap = {};
+      anniDisp.forEach(function(a, i) { colorMap[a] = GRAFICO_ANNO_COLORS[i % GRAFICO_ANNO_COLORS.length]; });
+      var anniAttivi = anniDisp.filter(function(a) { return _graficoAnniAttivi[stat.id] && _graficoAnniAttivi[stat.id][a] !== false; });
+      disegnaGraficoMensile('cvas-' + stat.id, 'tip-' + stat.id, vm, anniAttivi, colorMap, stat.tipo === 'percentuale' ? '%' : '');
+    });
+  });
+}
+
+function _statBloccoHtml(persona, stat, si) {
+  var pid = escHtml(persona.id);
+  var h = '<div style="background:rgba(14,48,104,0.5);border:1px solid var(--accento-border);border-radius:10px;padding:16px;margin-bottom:14px;">'
+    + '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">'
+    + '<input class="td-input" type="text" placeholder="Nome statistica (es. Pratiche chiuse al mese)" value="' + escHtml(stat.nome || '') + '" style="flex:1;min-width:200px;"'
+    + ' onchange="updateStatistica(\'' + pid + '\',' + si + ',\'nome\',this.value)">'
+    + '<select class="td-select" style="min-width:140px;width:auto;flex:0 0 auto;" onchange="updateStatistica(\'' + pid + '\',' + si + ',\'tipo\',this.value);renderStatPersone();">'
+    + '<option value="numero"' + (stat.tipo === 'numero' ? ' selected' : '') + '>Numero</option>'
+    + '<option value="percentuale"' + (stat.tipo === 'percentuale' ? ' selected' : '') + '>Percentuale (%)</option>'
+    + '</select>'
+    + '<button class="btn btn-danger" style="font-size:0.75rem;" onclick="removeStatistica(\'' + pid + '\',' + si + ')">&#215; Rimuovi</button>'
+    + '</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">'
+    + '<div><div style="font-size:0.7rem;color:var(--testo-muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px;">Obiettivo Personale</div>'
+    + '<input class="td-input" type="text" placeholder="Obiettivo personale..." value="' + escHtml(stat.obiettivoPersonale || '') + '"'
+    + ' onchange="updateStatistica(\'' + pid + '\',' + si + ',\'obiettivoPersonale\',this.value)"></div>'
+    + '<div><div style="font-size:0.7rem;color:var(--testo-muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px;">Obiettivo del Titolare</div>'
+    + '<input class="td-input" type="text" placeholder="Obiettivo del titolare..." value="' + escHtml(stat.obiettivoTitolare || '') + '"'
+    + ' onchange="updateStatistica(\'' + pid + '\',' + si + ',\'obiettivoTitolare\',this.value)"></div>'
+    + '</div>'
+    + '<div style="font-size:0.7rem;color:var(--testo-muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Andamento della statistica personale</div>'
+    + _statAndamentoHtml(persona, stat);
+
+  // Valori inseriti con il formato precedente ("+ Aggiungi mese"): restano visibili e modificabili
+  var periodi = stat.periodi || [];
+  if (periodi.length) {
+    h += '<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06);">'
+      + '<div style="font-size:0.7rem;color:var(--testo-muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;">Valori inseriti con il formato precedente</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:10px;">'
+      + periodi.map(function(p, pi) {
+          return '<div style="display:flex;flex-direction:column;gap:4px;min-width:130px;">'
+            + '<div style="display:flex;align-items:center;gap:4px;">'
+            + '<input class="td-input" type="text" placeholder="Es. Gen 2026" value="' + escHtml(p.label || '') + '" style="font-size:0.68rem;padding:3px 6px;"'
+            + ' onchange="updatePeriodo(\'' + pid + '\',' + si + ',' + pi + ',\'label\',this.value)">'
+            + '<button onclick="removePeriodo(\'' + pid + '\',' + si + ',' + pi + ')" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:1.1rem;line-height:1;padding:0 3px;" title="Elimina">&#215;</button>'
+            + '</div>'
+            + '<input class="td-input" type="text" placeholder="valore" value="' + escHtml(p.valore || '') + '" style="font-size:0.8rem;"'
+            + ' onchange="updatePeriodo(\'' + pid + '\',' + si + ',' + pi + ',\'valore\',this.value)">'
+            + '</div>';
+        }).join('')
+      + '</div></div>';
+  }
+  return h + '</div>';
+}
+
+// Andamento mensile: anno da compilare, 12 mesi, anni da mostrare e grafico (stessi dati e funzioni di prima)
+function _statAndamentoHtml(persona, stat) {
+  var MESI_BREVI = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  var annoCorr = String(new Date().getFullYear());
+  var statId = stat.id;
+  var pid = escHtml(persona.id), sid = escHtml(statId);
+  var vm = stat.valoriMensili || {};
+  var anniDisp = Object.keys(vm).sort();
+
+  if (!_graficoAnnoSel[statId] || anniDisp.length === 0) {
+    _graficoAnnoSel[statId] = anniDisp.length > 0 ? anniDisp[anniDisp.length - 1] : annoCorr;
+  }
+  var annoSel = _graficoAnnoSel[statId];
+  if (anniDisp.length > 0 && anniDisp.indexOf(annoSel) < 0) {
+    annoSel = anniDisp[anniDisp.length - 1];
+    _graficoAnnoSel[statId] = annoSel;
+  }
+  if (!_graficoAnniAttivi[statId]) _graficoAnniAttivi[statId] = {};
+  anniDisp.forEach(function(a) { if (_graficoAnniAttivi[statId][a] === undefined) _graficoAnniAttivi[statId][a] = true; });
+
+  var colorMap = {};
+  anniDisp.forEach(function(a, i) { colorMap[a] = GRAFICO_ANNO_COLORS[i % GRAFICO_ANNO_COLORS.length]; });
+
+  var valoriAnno = vm[annoSel] || {};
+  var mesiHtml = MESI_BREVI.map(function(m, i) {
+    var mese = i + 1;
+    var val = (valoriAnno[mese] !== undefined && valoriAnno[mese] !== '') ? valoriAnno[mese] : '';
+    return '<div class="stat-mese-cell"><div class="stat-mese-lbl">' + m + '</div>'
+      + '<input class="stat-mese-inp" type="number" step="any" placeholder="—" value="' + escHtml(String(val)) + '"'
+      + ' onchange="updateValoreMensile(\'' + pid + '\',\'' + sid + '\',\'' + escHtml(annoSel) + '\',' + mese + ',this.value)"></div>';
+  }).join('');
+
+  var annoSelHtml = anniDisp.map(function(a) {
+    return '<option value="' + escHtml(a) + '"' + (a === annoSel ? ' selected' : '') + '>' + escHtml(a) + '</option>';
+  }).join('');
+
+  var anniPillsHtml = anniDisp.map(function(a) {
+    var attivo = _graficoAnniAttivi[statId][a] !== false;
+    return '<span class="stat-anno-pill' + (attivo ? ' attivo' : '') + '"'
+      + ' onclick="toggleAnnoGrafico(\'' + pid + '\',\'' + sid + '\',\'' + escHtml(a) + '\')">'
+      + '<span class="stat-anno-dot-sm" style="background:' + (colorMap[a] || '#b3458c') + ';"></span>' + escHtml(a) + '</span>';
+  }).join('');
+
+  var anniConDati = anniDisp.filter(function(a) {
+    return _graficoAnniAttivi[statId][a] !== false && vm[a] && Object.keys(vm[a]).length > 0;
+  });
+  var incrHtml = '';
+  if (anniConDati.length >= 2) {
+    var aLast = anniConDati[anniConDati.length - 1], aPrev = anniConDati[anniConDati.length - 2];
+    var sumL = 0, sumP = 0;
+    for (var mk = 1; mk <= 12; mk++) {
+      var vl = parseFloat((vm[aLast] || {})[mk]); if (!isNaN(vl)) sumL += vl;
+      var vp = parseFloat((vm[aPrev] || {})[mk]); if (!isNaN(vp)) sumP += vp;
+    }
+    if (sumP !== 0) {
+      var pct = ((sumL - sumP) / Math.abs(sumP) * 100).toFixed(1);
+      incrHtml = '<div class="stat-incr-row">Variazione totale annua ' + escHtml(aPrev) + ' &#8594; ' + escHtml(aLast)
+        + ': <span class="' + (parseFloat(pct) >= 0 ? 'stat-incr-pos' : 'stat-incr-neg') + '">' + (parseFloat(pct) >= 0 ? '+' : '') + pct.replace('.', ',') + '%</span>'
+        + (sumP < 0 ? ' <span style="font-size:0.68rem;color:var(--testo-muted);">(base negativa)</span>' : '') + '</div>';
+    }
+  }
+
+  return '<div class="stat-grafico-card" style="margin-bottom:0;">'
+    + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">'
+    + '<span style="font-size:0.7rem;color:var(--testo-muted);text-transform:uppercase;letter-spacing:0.08em;">Anno dati:</span>'
+    + (anniDisp.length > 0 ? '<select class="td-select" style="min-width:90px;" onchange="cambiaAnnoEditGrafico(\'' + pid + '\',\'' + sid + '\',this.value)">' + annoSelHtml + '</select>' : '')
+    + '<input type="number" min="1900" max="2100" step="1" class="td-input" style="width:88px;" placeholder="' + annoCorr + '"'
+    + ' title="Inserisci un anno e premi Invio per aggiungerlo"'
+    + ' onkeydown="if(event.key===\'Enter\'){aggiungiAnnoGrafico(\'' + pid + '\',\'' + sid + '\',this.value);this.value=\'\';}"'
+    + ' onblur="if(this.value.trim()!==\'\'){aggiungiAnnoGrafico(\'' + pid + '\',\'' + sid + '\',this.value);this.value=\'\';}">'
+    + '<span style="font-size:0.7rem;color:var(--testo-muted);">&#8592; Aggiungi anno</span>'
+    + '</div>'
+    + '<div class="stat-mesi-grid">' + mesiHtml + '</div>'
+    + (anniDisp.length > 0
+        ? '<div style="font-size:0.7rem;color:var(--testo-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Mostra nel grafico:</div>'
+          + '<div class="stat-anni-ckbs">' + anniPillsHtml + '</div>'
+          + '<div class="stat-canvas-wrap" id="cwrap-' + sid + '"><canvas id="cvas-' + sid + '" height="220"></canvas><div class="stat-tooltip" id="tip-' + sid + '"></div></div>'
+          + incrHtml
+        : '<div style="font-size:0.78rem;color:var(--testo-muted);font-style:italic;padding:4px 0;">Compila i mesi dell\'anno ' + escHtml(annoSel) + ': il grafico compare dopo il primo valore. Per un altro anno scrivilo nel campo qui sopra e premi Invio.</div>')
+    + '</div>';
+}
+
+
+// ===== SCHEDA CLIENTE MBS MANAGER (sola lettura — nessuna scrittura su state né save()) =====
+
+function openSchedaClienteDirect(btn) {
+  _apriSchedaCliente(btn.dataset.nome || '', btn.dataset.cognome || '', btn.dataset.azienda || '', btn.dataset.consulente || '');
+}
+
+function closeSchedaCliente() {
+  var ov = document.getElementById('scheda-cliente-overlay');
+  if (ov) ov.style.display = 'none';
+}
+
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSchedaCliente(); });
+
+function _iscKeyMM(x) {
+  return ((x.nome || '').trim() + '|' + (x.cognome || '').trim() + '|' + (x.azienda || '').trim()).toLowerCase();
+}
+function _chiaveMM(nome, cognome, azienda) {
+  return ((nome || '').trim() + '|' + (cognome || '').trim() + '|' + (azienda || '').trim()).toLowerCase();
+}
+function _presenteMM(isc) { return !!(isc.presenza || isc.presenzaG1 || isc.presenzaG2); }
+function _edMM(isc) { return isc.edition || isc.edizione || ''; }
+
+function _corsiCompletatiSetMM(nome, cognome, azienda) {
+  var key = _chiaveMM(nome, cognome, azienda);
+  var fatti = new Set();
+  var dRec = (state.debriefing || []).find(function(d) { return _iscKeyMM(d) === key; });
+  if (dRec && dRec.corsiTracciati) dRec.corsiTracciati.forEach(function(c) { if (c.completato) fatti.add(c.nomeCorso); });
+  (state.iscritti || []).forEach(function(isc) {
+    if (_iscKeyMM(isc) === key && _presenteMM(isc) && isc.corso) fatti.add(isc.corso);
+  });
+  return fatti;
+}
+
+function _anelloSvgMM(nFatti, totale, size, sw) {
+  size = size || 56; sw = sw || 5;
+  var r = (size - sw) / 2, circ = 2 * Math.PI * r;
+  var pct = totale > 0 ? nFatti / totale : 0, dash = pct * circ;
+  var col = pct >= 1 ? '#3dbf8a' : '#b3458c';
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" style="flex-shrink:0;" aria-hidden="true">'
+    + '<circle cx="' + (size / 2) + '" cy="' + (size / 2) + '" r="' + r + '" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="' + sw + '"/>'
+    + '<circle cx="' + (size / 2) + '" cy="' + (size / 2) + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-dasharray="' + dash.toFixed(2) + ' ' + (circ - dash).toFixed(2) + '" stroke-linecap="round" transform="rotate(-90 ' + (size / 2) + ' ' + (size / 2) + ')"/>'
+    + '<text x="' + (size / 2) + '" y="' + (size / 2 + (size < 40 ? 3 : 4)) + '" text-anchor="middle" font-size="' + (size < 40 ? 8 : 11) + '" font-weight="700" fill="#f0f4f7" font-family="Segoe UI,sans-serif">' + nFatti + '/' + totale + '</text>'
+    + '</svg>';
+}
+
+// Azienda in Clienti con lo stesso nome (senza badare a maiuscole e spazi)
+function _aziendaIdMM(nomeAz) {
+  var n = _statNormAz(nomeAz), trovata = null;
+  getAziendeList().some(function(a) { if (_statNormAz(a.name) === n) { trovata = a.id; return true; } return false; });
+  return trovata;
+}
+// Fatturato mensile: { 'AAAA': [12 valori o null] } da state.statistiche[idAzienda].fatturato
+function _fatturatoPerAnnoMM(nomeAz) {
+  var azId = _aziendaIdMM(nomeAz);
+  var dati = (azId && state.statistiche && state.statistiche[azId] && state.statistiche[azId].fatturato) || {};
+  var out = {};
+  Object.keys(dati).forEach(function(k) {
+    var p = k.split('-'), anno = p[0], m = parseInt(p[1], 10);
+    var v = parseFloat(dati[k]);
+    if (!/^\d{4}$/.test(anno) || !(m >= 1 && m <= 12) || isNaN(v)) return;
+    if (!out[anno]) out[anno] = [null, null, null, null, null, null, null, null, null, null, null, null];
+    out[anno][m - 1] = v;
+  });
+  return out;
+}
+function _personaStatMM(nome, cognome, azienda) {
+  var key = _chiaveMM(nome, cognome, azienda);
+  return (state.statisticheObiettivi || []).find(function(p) { return _iscKeyMM(p) === key; }) || null;
+}
+function _ruoloMM(nome, cognome, azienda) {
+  var p = _personaStatMM(nome, cognome, azienda);
+  if (p && p.ruolo) return p.ruolo;
+  var ruolo = '';
+  (state.partners || []).forEach(function(pa) { (pa.consulenti || []).forEach(function(c) { (c.aziende || []).forEach(function(az) {
+    if (_statNormAz(az.name) !== _statNormAz(azienda) || !az.persone) return;
+    var pe = az.persone.find(function(x) {
+      return (x.nome || '').trim().toLowerCase() === (nome || '').trim().toLowerCase() && (x.cognome || '').trim().toLowerCase() === (cognome || '').trim().toLowerCase();
+    });
+    if (pe && pe.ruolo) ruolo = pe.ruolo;
+  }); }); });
+  return ruolo;
+}
+// Valori mensili di una statistica personale: { 'AAAA': [12 valori o null] }
+function _valoriStatMM(stat) {
+  var vm = (stat && stat.valoriMensili) || {}, out = {};
+  Object.keys(vm).forEach(function(anno) {
+    if (!/^\d{4}$/.test(anno)) return;
+    var arr = [], ha = false;
+    for (var m = 1; m <= 12; m++) {
+      var v = parseFloat(String((vm[anno] || {})[m] === undefined ? '' : vm[anno][m]).replace(',', '.'));
+      arr.push(isNaN(v) ? null : v); if (!isNaN(v)) ha = true;
+    }
+    if (ha) out[anno] = arr;
+  });
+  return out;
+}
+// Ultimo valore inserito: { anno, mese (0-11), valore, prec (stesso mese anno prima o null) }
+function _ultimoValoreMM(valori) {
+  var anni = Object.keys(valori).sort();
+  for (var i = anni.length - 1; i >= 0; i--) {
+    for (var m = 11; m >= 0; m--) {
+      var v = valori[anni[i]][m];
+      if (v !== null) {
+        var ap = valori[String(parseInt(anni[i], 10) - 1)];
+        return { anno: anni[i], mese: m, valore: v, prec: ap ? ap[m] : null };
+      }
+    }
+  }
+  return null;
+}
+function _fmtValoreMM(v, tipo) {
+  if (v === null || v === undefined) return '—';
+  var neg = v < 0, a = Math.abs(v);
+  var dec = (Math.round(a) === a) ? 0 : (a < 10 ? 2 : 1);
+  var p = a.toFixed(dec).split('.');
+  var s = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (p[1] ? ',' + p[1] : '');
+  return (neg ? '−' : '') + s + (tipo === 'percentuale' ? '%' : '');
+}
+
+function _apriSchedaCliente(nome, cognome, azienda, consulente) {
+  var key = _chiaveMM(nome, cognome, azienda);
+  var edOrdinate = state.edizioni || [];
+  var iscRecords = (state.iscritti || []).filter(function(i) { return _iscKeyMM(i) === key; });
+  var iscOrdinate = iscRecords.slice().sort(function(a, b) { return edOrdinate.indexOf(_edMM(b)) - edOrdinate.indexOf(_edMM(a)); });
+  var recente = iscOrdinate[0] || {};
+  var nomeCons = recente.consulente || consulente || '—';
+  var partner = recente.partner || '—';
+  var tipoRecente = recente.tipo || recente.tipoG1 || '—';
+  var ruolo = _ruoloMM(nome, cognome, azienda);
+  var MESI_N = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  var vuoto = function(t) { return '<span style="color:var(--testo-muted);font-size:0.82rem;">' + t + '</span>'; };
+
+  // Corsi
+  var fattiSet = _corsiCompletatiSetMM(nome, cognome, azienda);
+  var tuttiCorsi = state.corsi || [];
+  var nFatti = Array.from(fattiSet).filter(function(c) { return tuttiCorsi.indexOf(c) >= 0; }).length;
+  var totCorsi = tuttiCorsi.length;
+  var extra = Array.from(fattiSet).filter(function(c) { return tuttiCorsi.indexOf(c) < 0; });
+  var dRec = (state.debriefing || []).find(function(d) { return _iscKeyMM(d) === key; });
+  var corsiEdMap = {};
+  if (dRec && dRec.corsiTracciati) dRec.corsiTracciati.forEach(function(c) { if (c.completato) corsiEdMap[c.nomeCorso] = c.edizione || ''; });
+  iscRecords.forEach(function(isc) { if (_presenteMM(isc) && isc.corso && !corsiEdMap[isc.corso]) corsiEdMap[isc.corso] = _edMM(isc); });
+  var spunta = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  var cerchio = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
+  var corsiHtml = tuttiCorsi.map(function(c) {
+    var fatto = fattiSet.has(c), ed = corsiEdMap[c] || '';
+    return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);">'
+      + '<span style="min-width:16px;line-height:1;color:' + (fatto ? '#3dbf8a' : 'rgba(255,255,255,0.2)') + ';">' + (fatto ? spunta : cerchio) + '</span>'
+      + '<span style="font-size:0.8rem;flex:1;' + (fatto ? '' : 'color:var(--testo-muted);') + '">' + escHtml(c) + '</span>'
+      + (ed ? '<span style="font-size:0.68rem;color:var(--testo-muted);white-space:nowrap;">' + escHtml(ed) + '</span>' : '')
+      + '</div>';
+  }).join('') + extra.map(function(c) {
+    return '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);">'
+      + '<span style="min-width:16px;line-height:1;color:#d4a843;">' + spunta + '</span>'
+      + '<span style="font-size:0.8rem;flex:1;color:#d4a843;">' + escHtml(c) + ' <span style="font-size:0.68rem;opacity:0.6;">(extra)</span></span></div>';
+  }).join('');
+  if (!corsiHtml) corsiHtml = vuoto('Nessun corso impostato nel portale.');
+
+  // Presenze per edizione (anche le edizioni in cui era iscritto ma assente)
+  var presenzeHtml = iscOrdinate.length === 0 ? vuoto('Nessuna partecipazione registrata.') : iscOrdinate.map(function(isc) {
+    var presente = _presenteMM(isc);
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);">'
+      + '<span style="font-size:0.8rem;font-weight:600;color:' + (presente ? 'var(--accento)' : 'var(--testo-muted)') + ';min-width:100px;">' + escHtml(_edMM(isc) || '—') + '</span>'
+      + '<span style="font-size:0.78rem;color:' + (presente ? 'inherit' : '#e05555') + ';">' + (presente ? 'Presente' : 'Assente') + '</span>'
+      + ((isc.tipo || isc.tipoG1) ? '<span style="font-size:0.72rem;color:var(--testo-muted);">' + escHtml(isc.tipo || isc.tipoG1) + '</span>' : '')
+      + '</div>';
+  }).join('');
+
+  // Fatturato aziendale: anno in corso contro anno precedente
+  var annoC = new Date().getFullYear(), annoP = annoC - 1;
+  var fat = _fatturatoPerAnnoMM(azienda);
+  var mesiC = fat[String(annoC)] || [], mesiP = fat[String(annoP)] || [];
+  var righeF = '';
+  for (var mi = 0; mi < 12; mi++) {
+    var vc = mesiC[mi] === undefined ? null : mesiC[mi], vp = mesiP[mi] === undefined ? null : mesiP[mi];
+    if (vc === null && vp === null) continue;
+    var pctHtml = '—';
+    if (vc !== null && vp !== null && vp > 0) {
+      var pct = (vc - vp) / vp * 100;
+      pctHtml = '<span style="font-size:0.7rem;color:' + (pct >= 0 ? '#3dbf8a' : '#e05555') + ';">' + (pct >= 0 ? '+' : '') + pct.toFixed(1).replace('.', ',') + '%</span>';
+    }
+    var fmtE = function(v) { return v !== null ? '&#8364; ' + sccNum(v) : '—'; };
+    righeF += '<tr><td style="padding:4px 8px;font-size:0.72rem;color:var(--testo-muted);">' + MESI_N[mi] + '</td>'
+      + '<td style="padding:4px 8px;font-size:0.72rem;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">' + fmtE(vc) + '</td>'
+      + '<td style="padding:4px 8px;font-size:0.72rem;text-align:right;opacity:0.65;white-space:nowrap;font-variant-numeric:tabular-nums;">' + fmtE(vp) + '</td>'
+      + '<td style="padding:4px 8px;font-size:0.72rem;text-align:right;white-space:nowrap;">' + pctHtml + '</td></tr>';
+  }
+  var thF = 'font-size:0.68rem;font-weight:600;padding:4px 8px;white-space:nowrap;';
+  var fatturatoHtml = righeF
+    ? '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:260px;"><thead><tr>'
+      + '<th style="' + thF + 'text-align:left;color:var(--testo-muted);">Mese</th>'
+      + '<th style="' + thF + 'text-align:right;color:var(--accento);">' + annoC + '</th>'
+      + '<th style="' + thF + 'text-align:right;color:var(--testo-muted);">' + annoP + '</th>'
+      + '<th style="' + thF + 'text-align:right;color:var(--testo-muted);">Var.%</th>'
+      + '</tr></thead><tbody>' + righeF + '</tbody></table></div>'
+    : vuoto('Nessun dato di fatturato inserito per l\'azienda (pagina Statistiche).');
+
+  // Statistiche personali
+  var persona = _personaStatMM(nome, cognome, azienda);
+  var stats = (persona && persona.statistiche) || [];
+  var statHtml = stats.length === 0 ? vuoto('Nessuna statistica personale inserita (pagina Statistiche).') : stats.map(function(st) {
+    var u = _ultimoValoreMM(_valoriStatMM(st));
+    var varHtml = '';
+    if (u && u.prec !== null && u.prec !== 0) {
+      var pv = (u.valore - u.prec) / Math.abs(u.prec) * 100;
+      varHtml = ' <span style="font-size:0.72rem;color:' + (pv >= 0 ? '#3dbf8a' : '#e05555') + ';">' + (pv >= 0 ? '+' : '') + pv.toFixed(1).replace('.', ',') + '% sullo stesso mese dell\'anno prima</span>';
+    }
+    return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);">'
+      + '<div style="font-size:0.85rem;font-weight:700;">' + escHtml(st.nome || '(statistica senza nome)') + '</div>'
+      + (st.obiettivoPersonale ? '<div style="font-size:0.78rem;margin-top:3px;"><span style="color:var(--testo-muted);">Obiettivo personale: </span>' + escHtml(st.obiettivoPersonale) + '</div>' : '')
+      + (st.obiettivoTitolare ? '<div style="font-size:0.78rem;margin-top:2px;"><span style="color:var(--testo-muted);">Obiettivo del titolare: </span>' + escHtml(st.obiettivoTitolare) + '</div>' : '')
+      + '<div style="font-size:0.78rem;margin-top:2px;"><span style="color:var(--testo-muted);">Ultimo valore: </span>'
+      + (u ? '<strong>' + _fmtValoreMM(u.valore, st.tipo) + '</strong> (' + MESI_N[u.mese] + ' ' + u.anno + ')' + varHtml : '—') + '</div>'
+      + '</div>';
+  }).join('');
+
+  // Note debriefing
+  var noteArr = (dRec && dRec.notePerEdizione) ? edOrdinate.slice().reverse().filter(function(ed) { return dRec.notePerEdizione[ed]; }).map(function(ed) {
+    return '<div style="margin-bottom:10px;"><div style="font-size:0.68rem;color:var(--accento);font-weight:600;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:3px;">' + escHtml(ed) + '</div>'
+      + '<div style="font-size:0.8rem;line-height:1.5;white-space:pre-wrap;">' + escHtml(dRec.notePerEdizione[ed]) + '</div></div>';
+  }) : [];
+  var noteHtml = noteArr.length ? noteArr.join('') : vuoto('Nessuna nota registrata.');
+
+  // Esercizi e programmazioni
+  var iscEsercizi = iscOrdinate.filter(function(i) { return i.esercizio || i.programmazione || i.corsoSuccessivo; });
+  var eserciziHtml = iscEsercizi.length === 0 ? vuoto('Nessun dato registrato.') : iscEsercizi.map(function(isc) {
+    return '<div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.05);">'
+      + '<div style="font-size:0.68rem;color:var(--accento);font-weight:600;margin-bottom:4px;">' + escHtml(_edMM(isc) || '—') + '</div>'
+      + (isc.esercizio ? '<div style="font-size:0.78rem;margin-bottom:3px;"><span style="color:var(--testo-muted);">Esercizio: </span>' + escHtml(isc.esercizio) + '</div>' : '')
+      + (isc.programmazione ? '<div style="font-size:0.78rem;margin-bottom:3px;"><span style="color:var(--testo-muted);">Programmazione: </span>' + escHtml(isc.programmazione) + '</div>' : '')
+      + (isc.corsoSuccessivo ? '<div style="font-size:0.78rem;"><span style="color:var(--testo-muted);">Corso successivo: </span>' + escHtml(isc.corsoSuccessivo) + '</div>' : '')
+      + '</div>';
+  }).join('');
+
+  var contenuto = '<div style="margin-bottom:24px;">'
+    + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">'
+    + '<div><div style="font-size:1.5rem;font-weight:800;line-height:1.1;">' + escHtml(((nome || '') + ' ' + (cognome || '')).trim() || '—') + '</div>'
+    + '<div style="font-size:0.95rem;color:var(--accento);font-weight:600;margin-top:4px;">' + escHtml(azienda || '—') + '</div>'
+    + (ruolo ? '<div style="font-size:0.82rem;color:var(--testo-muted);margin-top:2px;font-style:italic;">' + escHtml(ruolo) + '</div>' : '')
+    + '</div>'
+    + '<button class="btn btn-primary" style="font-size:0.8rem;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:6px;"'
+    + ' data-n="' + escHtml(nome) + '" data-c="' + escHtml(cognome) + '" data-a="' + escHtml(azienda) + '" data-k="' + escHtml(nomeCons === '—' ? '' : nomeCons) + '"'
+    + ' onclick="generaSchedaCartellina(this.dataset.n, this.dataset.c, this.dataset.a, this.dataset.k)">'
+    + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Compila scheda cartellina</button>'
+    + '</div>'
+    + '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;">'
+    + '<span style="font-size:0.78rem;color:var(--testo-muted);">Partner: <strong style="color:var(--testo-chiaro);">' + escHtml(partner) + '</strong></span>'
+    + '<span style="font-size:0.78rem;color:var(--testo-muted);">Consulente: <strong style="color:var(--testo-chiaro);">' + escHtml(nomeCons) + '</strong></span>'
+    + '<span style="font-size:0.78rem;color:var(--testo-muted);">Tipo: <strong style="color:var(--testo-chiaro);">' + escHtml(tipoRecente) + '</strong></span>'
+    + '</div></div>'
+    + '<div class="scheda-griglia">'
+    + '<div class="scheda-sezione"><div class="scheda-sezione-title">Avanzamento corsi</div>'
+    + '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">' + _anelloSvgMM(nFatti, totCorsi, 60, 6)
+    + '<div><div style="font-size:1.1rem;font-weight:700;">' + nFatti + ' / ' + totCorsi + '</div><div style="font-size:0.75rem;color:var(--testo-muted);">corsi completati</div>'
+    + (extra.length ? '<div style="font-size:0.72rem;color:#d4a843;margin-top:3px;">+ ' + extra.length + ' extra</div>' : '') + '</div></div>'
+    + '<div style="max-height:220px;overflow-y:auto;">' + corsiHtml + '</div></div>'
+    + '<div class="scheda-sezione"><div class="scheda-sezione-title">Presenze per edizione</div><div style="max-height:280px;overflow-y:auto;">' + presenzeHtml + '</div></div>'
+    + '</div>'
+    + '<div class="scheda-sezione"><div class="scheda-sezione-title">Statistiche personali</div>' + statHtml + '</div>'
+    + '<div class="scheda-sezione"><div class="scheda-sezione-title">Fatturato aziendale ' + annoC + ' vs ' + annoP + '</div>' + fatturatoHtml + '</div>'
+    + '<div class="scheda-sezione"><div class="scheda-sezione-title">Storico note debriefing</div><div style="max-height:200px;overflow-y:auto;">' + noteHtml + '</div></div>'
+    + '<div class="scheda-sezione"><div class="scheda-sezione-title">Esercizi e programmazioni</div><div style="max-height:200px;overflow-y:auto;">' + eserciziHtml + '</div></div>';
+
+  document.getElementById('scheda-cliente-content').innerHTML = contenuto;
+  document.getElementById('scheda-cliente-overlay').style.display = 'flex';
+}
+
+// ===== SCHEDA CARTELLINA — PDF (sola lettura: non scrive su state, non chiama save) =====
+// Riproduce il modello MBS MANAGER/MATERIALI/2026-09-18_scheda-cartellina-template.html
+// in una finestra nascosta, fotografa le 2 pagine A4 e le scarica come PDF.
+
+var SCC_CSS_MM = "*{margin:0;padding:0;box-sizing:border-box}"
+  + "body{font-family:'Inter',sans-serif;background:#fff;color:#1a1a1a}"
+  + ".page{width:210mm;height:297mm;background:#fff;padding:14mm 14mm 12mm;position:relative;overflow:hidden}"
+  + ".header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #08235b;padding-bottom:14px;margin-bottom:24px}"
+  + ".header-left{display:flex;flex-direction:column;gap:2px;max-width:58%}"
+  + ".header-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;max-width:40%;text-align:right}"
+  + ".header-label{font-size:9px;font-weight:600;color:#b3458c;text-transform:uppercase;letter-spacing:0.08em}"
+  + ".header-nome{font-size:18px;font-weight:700;color:#08235b;padding-bottom:2px;line-height:1.2}"
+  + ".header-sub{font-size:11px;font-style:italic;color:#5a6478;margin-top:2px}"
+  + ".logo-badge{background:#08235b;color:#fff;font-size:8px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;padding:4px 8px;border-radius:3px}"
+  + ".logo-badge span{color:#e58cc4}"
+  + ".section{margin-bottom:20px}"
+  + ".section-title{font-size:10px;font-weight:700;color:#08235b;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:9px;display:flex;align-items:center;gap:6px}"
+  + ".section-title::after{content:'';flex:1;height:1px;background:linear-gradient(to right,#08235b22,transparent)}"
+  + ".accent-dot{width:6px;height:6px;background:#b3458c;border-radius:50%;flex-shrink:0}"
+  + ".box{border:1px solid #d6deea;border-radius:6px;background:#fff;position:relative;padding:8px 10px}"
+  + ".box .tag{position:absolute;top:5px;left:8px;font-size:7.5px;font-weight:700;color:#b3458c;text-transform:uppercase;letter-spacing:0.06em}"
+  + ".box.vuoto{display:flex;align-items:center;justify-content:center;text-align:center;color:#9aa8bc;font-size:11px;font-style:italic;background:#fafcff;border-style:dashed}"
+  + ".chart-large{height:262px}.chart-medium{height:218px}.box-text{height:168px;overflow:hidden}"
+  + ".chart-large svg,.chart-medium svg{display:block;width:100%;height:100%}"
+  + ".grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}"
+  + ".testo-voce{margin-bottom:7px}.testo-voce:last-child{margin-bottom:0}"
+  + ".testo-nome{font-size:9px;font-weight:700;color:#b3458c;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px}"
+  + ".testo-riga{font-size:11px;line-height:1.38;color:#1a1a1a}.testo-riga .k{color:#6b7689}"
+  + ".testo-ph{font-size:11px;color:#9aa8bc;font-style:italic}"
+  + ".stat-nome{font-size:13px;font-weight:700;color:#08235b;line-height:1.25;margin-bottom:6px}"
+  + ".stat-valore{font-size:26px;font-weight:800;color:#08235b;line-height:1.05;font-variant-numeric:tabular-nums}"
+  + ".stat-quando{font-size:9.5px;color:#6b7689;margin-top:2px}"
+  + ".stat-var{font-size:11px;font-weight:700;margin-top:6px}.su{color:#1f9a5c}.giu{color:#d33a3a}"
+  + ".stat-altre{margin-top:8px;padding-top:6px;border-top:1px solid #e6ebf2;font-size:9.5px;color:#4a5568;line-height:1.45}"
+  + ".page-footer{position:absolute;bottom:8mm;left:14mm;right:14mm;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e0e0e0;padding-top:4px}"
+  + ".footer-text{font-size:7px;color:#9a9a9a;letter-spacing:0.05em}.footer-page{font-size:7px;color:#08235b;font-weight:600;opacity:0.6}"
+  + ".study-box{border:1px solid #d6deea;border-radius:6px;background:#fafcff;padding:16px 18px;margin-bottom:20px}"
+  + ".study-sintesi{font-size:10.5px;color:#4a5568;margin-bottom:14px}.study-sintesi b{color:#08235b}"
+  + ".study-grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;column-gap:24px}"
+  + ".study-row{display:flex;align-items:center;gap:12px}"
+  + ".study-nome{flex:1;font-size:11px;font-weight:500;color:#1a1a1a;line-height:1.3}"
+  + ".study-nome.fatto{color:#08235b;font-weight:600}"
+  + ".study-ed{display:block;font-size:8.5px;color:#6b7689;font-weight:400}"
+  + ".diploma-box{border:1px solid #d6deea;border-radius:6px;background:#fafcff;padding:16px 18px;margin-bottom:20px}"
+  + ".dp-hint{font-size:9.5px;color:#8a97ab;font-style:italic;margin-bottom:14px}"
+  + ".diploma-row{display:flex;align-items:flex-end;gap:12px;margin-bottom:13px}"
+  + ".checkbox{width:16px;height:16px;border:1.5px solid #08235b;border-radius:2px;flex-shrink:0;opacity:0.55}"
+  + ".diploma-line{flex:1;height:1px;border-bottom:1px solid #c5cfdd;margin-bottom:2px}"
+  + ".note-box{border-top:1px solid #e8eef4;padding-top:10px}"
+  + ".note-titolo{font-size:9px;font-weight:700;color:#08235b;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px}"
+  + ".note-line{height:1px;border-bottom:1px solid #dde5ee;margin-bottom:16px}"
+  + ".page *{letter-spacing:0.01px}";
+
+function sccEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+// Punto delle migliaia sempre, anche sotto 10.000 (3.027, non 3027)
+function sccNum(v) { var n = Math.round(v); return (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+// Curva morbida che passa per tutti i punti senza "inventare" picchi (interpolazione monotona)
+function sccCurva(p) {
+  if (p.length === 1) return 'M ' + p[0].x.toFixed(1) + ' ' + p[0].y.toFixed(1);
+  var n = p.length, d = [], m = [], i;
+  for (i = 0; i < n - 1; i++) d.push((p[i + 1].y - p[i].y) / (p[i + 1].x - p[i].x));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (i = 1; i < n - 1; i++) m[i] = (d[i - 1] * d[i] <= 0) ? 0 : (d[i - 1] + d[i]) / 2;
+  for (i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    var a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+    if (h > 9) { var t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+  }
+  var s = 'M ' + p[0].x.toFixed(1) + ' ' + p[0].y.toFixed(1);
+  for (i = 0; i < n - 1; i++) {
+    var dx = (p[i + 1].x - p[i].x) / 3;
+    s += ' C ' + (p[i].x + dx).toFixed(1) + ' ' + (p[i].y + m[i] * dx).toFixed(1) + ', ' +
+         (p[i + 1].x - dx).toFixed(1) + ' ' + (p[i + 1].y - m[i + 1] * dx).toFixed(1) + ', ' +
+         p[i + 1].x.toFixed(1) + ' ' + p[i + 1].y.toFixed(1);
+  }
+  return s;
+}
+
+// Grafico a linee SVG, una linea per anno. valori = { 'AAAA': [12 numeri o null] }, anni in ordine crescente.
+// fmtAsse/fmtEtichetta: formattazione dei numeri sull'asse e nell'etichetta dell'ultimo valore.
+function sccGrafico(valori, anni, W, H, gid, fmtAsse, fmtEtichetta) {
+  var PL = 62, PR = 18, PT = 36, PB = 26;
+  var MESI = ['GEN','FEB','MAR','APR','MAG','GIU','LUG','AGO','SET','OTT','NOV','DIC'];
+  var PAL = ['#b3458c', '#08235b', '#5b9bd5', '#d4a843', '#3dbf8a', '#8fa8b8'];
+  function v(a, m) { var arr = valori[String(a)]; return arr ? arr[m] : null; }
+  var max = -Infinity, min = Infinity;
+  anni.forEach(function(a) { for (var m = 0; m < 12; m++) { var x = v(a, m); if (x !== null) { if (x > max) max = x; if (x < min) min = x; } } });
+  if (min > 0) min = 0;
+  if (max < 0) max = 0;
+  if (max === min) max = min + 1;
+  var range = max - min;
+  var passo = Math.pow(10, Math.floor(Math.log10(range / 4)));
+  [1, 2, 2.5, 5, 10].some(function(k) { if (range / (passo * k) <= 4) { passo = passo * k; return true; } return false; });
+  var bottom = Math.floor(min / passo) * passo, top = Math.ceil(max / passo) * passo;
+  if (top === bottom) top = bottom + passo;
+  var cw = W - PL - PR, ch = H - PT - PB;
+  function X(m) { return PL + m * cw / 11; }
+  function Y(x) { return PT + ch - ((x - bottom) / (top - bottom)) * ch; }
+  var colRecente = PAL[0];
+  var s = '<defs><linearGradient id="sccArea' + gid + '" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0" stop-color="' + colRecente + '" stop-opacity="0.18"/><stop offset="1" stop-color="' + colRecente + '" stop-opacity="0"/></linearGradient></defs>';
+  for (var t = bottom; t <= top + passo / 2; t += passo) {
+    var y = Y(t).toFixed(1), zero = Math.abs(t) < passo / 1000;
+    s += '<line x1="' + PL + '" y1="' + y + '" x2="' + (W - PR) + '" y2="' + y + '" stroke="#dfe5ee" stroke-width="1"' + (zero ? '' : ' stroke-dasharray="2 5" stroke-linecap="round"') + '/>';
+    s += '<text x="' + (PL - 9) + '" y="' + y + '" text-anchor="end" dominant-baseline="middle" font-size="10" fill="#7c879a">' + fmtAsse(zero ? 0 : t) + '</text>';
+  }
+  for (var mm = 0; mm < 12; mm++) {
+    s += '<text x="' + X(mm).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="0.5" fill="#7c879a">' + MESI[mm] + '</text>';
+  }
+  function col(i) { return PAL[(anni.length - 1 - i) % PAL.length]; }
+  var lx = W - PR;
+  for (var li = anni.length - 1; li >= 0; li--) {
+    lx -= 58;
+    s += '<circle cx="' + (lx + 6) + '" cy="13" r="4.5" fill="' + col(li) + '"/>'
+      + '<text x="' + (lx + 15) + '" y="13" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="' + col(li) + '">' + anni[li] + '</text>';
+  }
+  function tratti(a) {
+    var out = [], cur = [];
+    for (var m = 0; m < 12; m++) {
+      var x = v(a, m);
+      if (x === null) { if (cur.length) out.push(cur); cur = []; continue; }
+      cur.push({ x: X(m), y: Y(x), v: x });
+    }
+    if (cur.length) out.push(cur);
+    return out;
+  }
+  var ultimo = anni.length - 1, base = Y(Math.max(bottom, 0));
+  tratti(anni[ultimo]).forEach(function(tr) {
+    if (tr.length < 2) return;
+    s += '<path d="' + sccCurva(tr) + ' L ' + tr[tr.length - 1].x.toFixed(1) + ' ' + base.toFixed(1) + ' L ' + tr[0].x.toFixed(1) + ' ' + base.toFixed(1) + ' Z" fill="url(#sccArea' + gid + ')"/>';
+  });
+  anni.forEach(function(a, i) {
+    var c = col(i), recente = i === ultimo;
+    tratti(a).forEach(function(tr) {
+      s += '<path d="' + sccCurva(tr) + '" fill="none" stroke="' + c + '" stroke-width="' + (recente ? 3 : 1.9) + '"' + (recente ? '' : ' stroke-opacity="0.8"') + ' stroke-linejoin="round" stroke-linecap="round"/>';
+      tr.forEach(function(p) {
+        s += recente
+          ? '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.8" fill="#fff" stroke="' + c + '" stroke-width="2.2"/>'
+          : '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="2.4" fill="' + c + '"/>';
+      });
+    });
+  });
+  var trR = tratti(anni[ultimo]);
+  if (trR.length) {
+    var lp = trR[trR.length - 1][trR[trR.length - 1].length - 1];
+    var testo = fmtEtichetta(lp.v), lw = testo.length * 6.8 + 16;
+    var bx = Math.min(Math.max(lp.x - lw / 2, PL), W - PR - lw), by = lp.y - 28;
+    if (by < PT - 6) by = lp.y + 11;
+    s += '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + lw.toFixed(1) + '" height="19" rx="9.5" fill="' + colRecente + '"/>'
+      + '<text x="' + (bx + lw / 2).toFixed(1) + '" y="' + (by + 10).toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="#fff">' + sccEsc(testo) + '</text>';
+  }
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" style="font-family:Inter,Arial,sans-serif">' + s + '</svg>';
+}
+
+function _sccAnelloPct(pct, size) {
+  var sw = size >= 40 ? 4.5 : 3.5, r = (size - sw) / 2, circ = 2 * Math.PI * r, dash = Math.max(0, Math.min(1, pct / 100)) * circ;
+  var col = pct >= 100 ? '#1f9a5c' : '#b3458c';
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" style="flex-shrink:0;display:block">'
+    + '<circle cx="' + (size / 2) + '" cy="' + (size / 2) + '" r="' + r + '" fill="none" stroke="#e6ebf2" stroke-width="' + sw + '"/>'
+    + (dash > 0 ? '<circle cx="' + (size / 2) + '" cy="' + (size / 2) + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-dasharray="' + dash.toFixed(2) + ' ' + (circ - dash).toFixed(2) + '" stroke-linecap="round" transform="rotate(-90 ' + (size / 2) + ' ' + (size / 2) + ')"/>' : '')
+    + '<text x="' + (size / 2) + '" y="' + (size / 2) + '" text-anchor="middle" dominant-baseline="central" font-size="' + ((size >= 40 ? 10.5 : 8.5) * (pct >= 100 ? 0.86 : 1)).toFixed(1) + '" font-weight="700" fill="' + (pct >= 100 ? '#1f9a5c' : '#08235b') + '" font-family="Inter,Arial,sans-serif">' + Math.round(pct) + '%</text>'
+    + '</svg>';
+}
+
+function _sccTaglia(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; }
+
+// d = { nome, ruolo, azienda, fatturato: {anno:[12]}, stats: [stat], corsi: [{nome, fatto, edizione}] }
+function sccCostruisciPagine(d) {
+  var MESI_N = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+  var annoCorr = new Date().getFullYear();
+  var badge = '<div class="logo-badge">MBS <span>MANAGER</span></div>';
+  function footer(n) { return '<div class="page-footer"><span class="footer-text">Mind Business School Manager — Scheda di monitoraggio</span><span class="footer-page">' + n + ' / 2</span></div>'; }
+  function vuoto(cls, testo) { return '<div class="box vuoto ' + cls + '"><span class="tag">' + (cls.indexOf('chart') >= 0 ? 'Grafico' : 'Testo') + '</span><span>' + testo + '</span></div>'; }
+
+  // --- Fatturato aziendale: una linea per ogni anno con dati
+  var anniFat = Object.keys(d.fatturato || {}).filter(function(a) { return (d.fatturato[a] || []).some(function(x) { return x !== null; }); }).sort();
+  var boxFat = anniFat.length
+    ? '<div class="box chart-large">' + sccGrafico(d.fatturato, anniFat, 690, 262, 1, function(x) { return sccNum(x); }, function(x) { return '€ ' + sccNum(x); }) + '</div>'
+    : vuoto('chart-large', 'Nessun dato di fatturato inserito per l\'azienda<br>(portale, pagina Statistiche)');
+
+  // --- Statistica principale = la prima con valori, altrimenti la prima inserita
+  var stats = d.stats || [];
+  var conValori = stats.map(function(st) { return { st: st, valori: _valoriStatMM(st) }; });
+  var princ = conValori.find(function(x) { return Object.keys(x.valori).length; }) || conValori[0] || null;
+
+  // Obiettivo personale (e del titolare) di ogni statistica
+  var conObiettivi = stats.filter(function(st) { return st.obiettivoPersonale || st.obiettivoTitolare; }).slice(0, 3);
+  var boxOb = conObiettivi.length
+    ? '<div class="box box-text" style="padding-top:20px"><span class="tag">Testo</span>' + conObiettivi.map(function(st) {
+        return '<div class="testo-voce">' + (stats.length > 1 ? '<div class="testo-nome">' + sccEsc(_sccTaglia(st.nome || 'Statistica', 48)) + '</div>' : '')
+          + (st.obiettivoPersonale ? '<div class="testo-riga">' + sccEsc(_sccTaglia(st.obiettivoPersonale, conObiettivi.length > 1 ? 90 : 210)) + '</div>' : '')
+          + (st.obiettivoTitolare ? '<div class="testo-riga"><span class="k">Obiettivo del titolare: </span>' + sccEsc(_sccTaglia(st.obiettivoTitolare, conObiettivi.length > 1 ? 70 : 160)) + '</div>' : '')
+          + '</div>';
+      }).join('') + '</div>'
+    : vuoto('box-text', 'Nessun obiettivo personale inserito<br>(portale, pagina Statistiche)');
+
+  // Statistica di miglioramento: nome, ultimo valore e confronto con lo stesso mese dell'anno prima
+  var boxSt;
+  if (princ) {
+    var u = _ultimoValoreMM(princ.valori), tipo = princ.st.tipo;
+    var varHtml = '';
+    if (u && u.prec !== null && u.prec !== 0) {
+      var pv = (u.valore - u.prec) / Math.abs(u.prec) * 100;
+      varHtml = '<div class="stat-var ' + (pv >= 0 ? 'su' : 'giu') + '">' + (pv >= 0 ? '+' : '−') + Math.abs(pv).toFixed(1).replace('.', ',') + '% rispetto a ' + MESI_N[u.mese] + ' ' + (parseInt(u.anno, 10) - 1) + '</div>';
+    }
+    var altre = conValori.filter(function(x) { return x !== princ; }).slice(0, 2).map(function(x) {
+      var ua = _ultimoValoreMM(x.valori);
+      return sccEsc(_sccTaglia(x.st.nome || 'Statistica', 40)) + ': <b>' + (ua ? _fmtValoreMM(ua.valore, x.st.tipo) : '—') + '</b>';
+    });
+    boxSt = '<div class="box box-text" style="padding-top:20px"><span class="tag">Testo</span>'
+      + '<div class="stat-nome">' + sccEsc(_sccTaglia(princ.st.nome || 'Statistica senza nome', 70)) + '</div>'
+      + (u ? '<div class="stat-valore">' + _fmtValoreMM(u.valore, tipo) + '</div><div class="stat-quando">Ultimo valore inserito · ' + MESI_N[u.mese] + ' ' + u.anno + '</div>' + varHtml
+           : '<div class="testo-ph">Nessun valore mensile inserito</div>')
+      + (altre.length ? '<div class="stat-altre">Altre statistiche — ' + altre.join(' · ') + '</div>' : '')
+      + '</div>';
+  } else {
+    boxSt = vuoto('box-text', 'Nessuna statistica personale inserita<br>(portale, pagina Statistiche)');
+  }
+
+  // Andamento della statistica principale: anno precedente e anno in corso (2 serie)
+  var boxAnd;
+  var anniSt = princ ? Object.keys(princ.valori).sort() : [];
+  if (anniSt.length) {
+    var anni2 = anniSt.indexOf(String(annoCorr)) >= 0
+      ? [String(annoCorr - 1), String(annoCorr)].filter(function(a) { return anniSt.indexOf(a) >= 0; })
+      : anniSt.slice(-2);
+    var tipoP = princ.st.tipo;
+    boxAnd = '<div class="box chart-medium">' + sccGrafico(princ.valori, anni2, 690, 218, 2,
+      function(x) { return _fmtValoreMM(x, tipoP); }, function(x) { return _fmtValoreMM(x, tipoP); }) + '</div>';
+  } else {
+    boxAnd = vuoto('chart-medium', 'Nessun valore mensile della statistica personale<br>(portale, pagina Statistiche)');
+  }
+  var titoloAnd = 'Andamento statistiche personali' + (princ && anniSt.length && princ.st.nome ? ' — ' + sccEsc(_sccTaglia(princ.st.nome, 50)) : '');
+
+  var p1 = '<div class="page">'
+    + '<div class="header"><div class="header-left"><span class="header-label">Manager</span>'
+    + '<span class="header-nome">' + sccEsc(d.nome || '—') + '</span>'
+    + '<span class="header-sub">' + sccEsc(d.ruolo || 'Ruolo in azienda non indicato') + '</span></div>'
+    + '<div class="header-right">' + badge + '<span class="header-label" style="margin-top:6px;">Azienda</span>'
+    + '<span class="header-nome">' + sccEsc(d.azienda || '—') + '</span></div></div>'
+    + '<div class="section"><div class="section-title"><span class="accent-dot"></span>Fatturato aziendale</div>' + boxFat + '</div>'
+    + '<div class="grid-2">'
+    + '<div class="section" style="margin-bottom:0"><div class="section-title"><span class="accent-dot"></span>Obiettivo personale</div>' + boxOb + '</div>'
+    + '<div class="section" style="margin-bottom:0"><div class="section-title"><span class="accent-dot"></span>Statistica di miglioramento</div>' + boxSt + '</div>'
+    + '</div>'
+    + '<div class="section"><div class="section-title"><span class="accent-dot"></span>' + titoloAnd + '</div>' + boxAnd + '</div>'
+    + footer(1) + '</div>';
+
+  // --- Pagina 2: piano di studio (corsi del portale) e punti diploma
+  var corsi = d.corsi || [];
+  var nFatti = corsi.filter(function(c) { return c.fatto; }).length;
+  var studio;
+  if (corsi.length) {
+    var righe = Math.ceil(corsi.length / 2);
+    var anello = righe <= 6 ? 44 : righe <= 9 ? 34 : 26;
+    var gap = righe <= 6 ? 14 : righe <= 9 ? 9 : 5;
+    studio = '<div class="study-box"><div class="study-sintesi">Materiali completati: <b>' + nFatti + ' su ' + corsi.length + '</b></div>'
+      + '<div class="study-grid" style="grid-template-rows:repeat(' + righe + ',auto);row-gap:' + gap + 'px">'
+      + corsi.map(function(c) {
+          return '<div class="study-row">' + _sccAnelloPct(c.fatto ? 100 : 0, anello)
+            + '<div class="study-nome' + (c.fatto ? ' fatto' : '') + '">' + sccEsc(_sccTaglia(c.nome, 60))
+            + (c.fatto && c.edizione ? '<span class="study-ed">Completato · ' + sccEsc(c.edizione) + '</span>' : '') + '</div></div>';
+        }).join('')
+      + '</div></div>';
+  } else {
+    studio = '<div class="study-box"><div class="testo-ph">Nessun materiale di studio impostato nel portale (Home, elenco corsi).</div></div>';
+  }
+  var nDiploma = corsi.length > 14 ? 8 : 10;
+  var diploma = '<div class="diploma-box"><div class="dp-hint">Voci del diploma da spuntare durante l\'intervista</div>'
+    + new Array(nDiploma + 1).join('<div class="diploma-row"><div class="checkbox"></div><div class="diploma-line"></div></div>') + '</div>';
+
+  var p2 = '<div class="page">'
+    + '<div class="header"><div class="header-left"><span class="header-label">Percorso formativo</span>'
+    + '<span class="header-nome" style="font-size:15px">' + sccEsc(d.nome || '—') + '</span></div>'
+    + '<div class="header-right">' + badge + '</div></div>'
+    + '<div class="section"><div class="section-title"><span class="accent-dot"></span>Piano di studio per diploma</div>' + studio + '</div>'
+    + '<div class="section"><div class="section-title"><span class="accent-dot"></span>Punti diploma</div>' + diploma + '</div>'
+    + '<div class="note-box"><div class="note-titolo">Note</div><div class="note-line"></div><div class="note-line"></div></div>'
+    + footer(2) + '</div>';
+
+  return { css: SCC_CSS_MM, pagine: [p1, p2] };
+}
+
+function sccCaricaScript(src) {
+  return new Promise(function(ok, ko) {
+    var s = document.createElement('script');
+    s.src = src; s.onload = ok; s.onerror = ko;
+    document.head.appendChild(s);
+  });
+}
+
+async function sccScaricaPdf(d, nomeFile) {
+  var avviso = (typeof toast === 'function') ? toast : function() {};
+  avviso('Preparazione della scheda cartellina...');
+  try {
+    if (!window.html2canvas) await sccCaricaScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
+    if (!(window.jspdf && window.jspdf.jsPDF)) await sccCaricaScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+  } catch (e) {
+    avviso('Impossibile preparare il PDF: controlla la connessione e riprova.');
+    return;
+  }
+  var doc0 = sccCostruisciPagine(d);
+  var fr = document.createElement('iframe');
+  fr.setAttribute('aria-hidden', 'true');
+  fr.style.cssText = 'position:fixed;left:-12000px;top:0;width:794px;height:1123px;border:0;';
+  document.body.appendChild(fr);
+  try {
+    var doc = fr.contentDocument;
+    doc.open();
+    doc.write('<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8">'
+      + '<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&display=swap" rel="stylesheet">'
+      + '<style>' + doc0.css + '</style></head><body>' + doc0.pagine.join('') + '</body></html>');
+    doc.close();
+    try { await Promise.race([doc.fonts.ready, new Promise(function(r) { setTimeout(r, 2500); })]); } catch (e) {}
+    var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    var pagine = doc.querySelectorAll('.page');
+    for (var i = 0; i < pagine.length; i++) {
+      var canvas = await window.html2canvas(pagine[i], { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
+      if (i > 0) pdf.addPage();
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+    }
+    pdf.save(nomeFile);
+    avviso('Scheda cartellina scaricata');
+  } catch (e) {
+    console.error(e);
+    avviso('Errore nella creazione del PDF.');
+  } finally {
+    fr.remove();
+  }
+}
+
+function sccNomeFile(nomeCompleto) {
+  var o = new Date();
+  var slug = String(nomeCompleto || 'manager').toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-');
+  return o.getFullYear() + '-' + String(o.getMonth() + 1).padStart(2, '0') + '-' + String(o.getDate()).padStart(2, '0')
+    + '_scheda-cartellina-' + slug + '.pdf';
+}
+
+// Raccoglie i dati dal portale (sola lettura) e scarica il PDF della cartellina
+function sccDatiCartellina(nome, cognome, azienda) {
+  var fatti = _corsiCompletatiSetMM(nome, cognome, azienda);
+  var key = _chiaveMM(nome, cognome, azienda);
+  var dRec = (state.debriefing || []).find(function(d) { return _iscKeyMM(d) === key; });
+  var edMap = {};
+  if (dRec && dRec.corsiTracciati) dRec.corsiTracciati.forEach(function(c) { if (c.completato) edMap[c.nomeCorso] = c.edizione || ''; });
+  (state.iscritti || []).forEach(function(isc) { if (_iscKeyMM(isc) === key && _presenteMM(isc) && isc.corso && !edMap[isc.corso]) edMap[isc.corso] = _edMM(isc); });
+  var tutti = state.corsi || [];
+  var corsi = tutti.map(function(c) { return { nome: c, fatto: fatti.has(c), edizione: edMap[c] || '' }; });
+  Array.from(fatti).forEach(function(c) { if (tutti.indexOf(c) < 0) corsi.push({ nome: c, fatto: true, edizione: edMap[c] || '' }); });
+  var persona = _personaStatMM(nome, cognome, azienda);
+  return {
+    nome: ((nome || '') + ' ' + (cognome || '')).trim(),
+    ruolo: _ruoloMM(nome, cognome, azienda),
+    azienda: azienda,
+    fatturato: _fatturatoPerAnnoMM(azienda),
+    stats: (persona && persona.statistiche) || [],
+    corsi: corsi
+  };
+}
+
+function generaSchedaCartellina(nome, cognome, azienda, consulente) {
+  var d = sccDatiCartellina(nome, cognome, azienda);
+  sccScaricaPdf(d, sccNomeFile(d.nome));
+}
+
+</script>
 </body>
 </html>
 
