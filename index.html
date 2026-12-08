@@ -6473,7 +6473,8 @@ function debriefingRicordaVista() {
   const attivo = document.activeElement;
   return {
     termine: cerca ? cerca.value : '',
-    aperti: Array.from(document.querySelectorAll('#debriefing-tbody [data-dbid]'))
+    // solo i pannelli "Corsi" (anche le caselle esercizi hanno data-dbid: non vanno contate)
+    aperti: Array.from(document.querySelectorAll('#debriefing-tbody div[id^="dbcorsi-"][data-dbid]'))
       .filter(p => p.style.display !== 'none').map(p => p.dataset.dbid),
     fuoco: (attivo && attivo.id && attivo.id.indexOf('new-corso-nome-') === 0) ? attivo.id : '',
     visibile: !!(pagina && pagina.offsetParent !== null),
@@ -6485,7 +6486,7 @@ function debriefingRipristinaVista(v) {
   if (!v) return;
   const cerca = document.getElementById('debriefing-search');
   if (cerca && v.termine) { cerca.value = v.termine; filtraDebriefingRicerca(); }
-  document.querySelectorAll('#debriefing-tbody [data-dbid]').forEach(p => {
+  document.querySelectorAll('#debriefing-tbody div[id^="dbcorsi-"][data-dbid]').forEach(p => {
     if (v.aperti.indexOf(p.dataset.dbid) !== -1) p.style.display = 'block';
   });
   if (!v.visibile) return;
