@@ -11279,6 +11279,35 @@ function generaSchedaCartellina(nome, cognome, azienda, consulente) {
 }
 
 </script>
+<!-- ===== BARRA IN ALTO SCORREVOLE (2026-12-09) ===== -->
+<style>
+  /* Se i pulsanti non stanno nello schermo, la barra si scorre in orizzontale invece di tagliarli */
+  .navbar { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+            scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; }
+  .navbar > * { flex-shrink: 0; white-space: nowrap; }
+  .navbar::-webkit-scrollbar { height: 5px; }
+  .navbar::-webkit-scrollbar-track { background: transparent; }
+  .navbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.28); border-radius: 3px; }
+</style>
+<script>
+(function () {
+  var nav = document.querySelector('.navbar');
+  if (!nav) return;
+  /* Con la rotellina del mouse sopra la barra si scorre a destra/sinistra */
+  nav.addEventListener('wheel', function (e) {
+    if (nav.scrollWidth <= nav.clientWidth) return;
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    nav.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }, { passive: false });
+  /* Quando si apre una pagina, il suo pulsante viene portato in vista */
+  nav.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  });
+})();
+</script>
+<!-- ===== FINE BARRA SCORREVOLE ===== -->
 </body>
 </html>
 
