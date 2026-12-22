@@ -9383,7 +9383,6 @@ function _downloadFallback(blob, filename) {
   .fatt-doc tbody tr.cf-cliente td:first-child { padding-left:22px; }
   .fatt-doc tbody tr.cf-prima-az td { border-top:1px solid #d5d8e1; }
   .fatt-doc td.cf-az { font-weight:600; color:#1f2430; }
-  .fatt-doc td.cf-az-vuota { color:transparent; }
   .fatt-doc td.cf-mai { color:#b0b4bf; font-style:italic; }
   .fatt-doc td.cf-nota { font-size:10.5px; color:#8a8f9c; }
   .fatt-doc.fatt-stampa tbody tr.cf-partner td { font-size:10.5px; padding:7px 6px; }
@@ -9567,7 +9566,7 @@ function _downloadFallback(blob, filename) {
             prec = r.azienda;
             html += '<tr class="cf-cliente' + (nuova ? ' cf-prima-az' : '') + '">' +
               '<td class="nome">' + (r.cliente ? esc(r.cliente) : '—') + '</td>' +
-              '<td class="cf-az' + (nuova ? '' : ' cf-az-vuota') + '">' + esc(r.azienda || '—') + '</td>' +
+              '<td class="cf-az">' + esc(r.azienda || '—') + '</td>' +
               '<td' + (r.ultima ? '' : ' class="cf-mai"') + '>' + esc(r.ultima || 'Mai iscritta') + '</td>' +
               '<td class="cf-nota">' + esc(r.nota) + '</td></tr>';
           });
