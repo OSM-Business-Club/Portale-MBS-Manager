@@ -9358,6 +9358,320 @@ function _downloadFallback(blob, filename) {
 })();
 </script>
 <!-- ===== FINE MODULO COMUNE FATTURAZIONE ===== -->
+<!-- ===== MODULO COMUNE AB / MBS MANAGER / MBS EMILIA (2026-12-22): CLIENTI FERMI ===== -->
+<!-- Pulsante "Clienti fermi" in Gestione Clienti: documento con tutti e soli i clienti in anagrafica
+     NON iscritti alla Scuola nell'edizione scelta, ordinato per partner, consulente e azienda.
+     Non iscritto = l'azienda non è iscritta all'edizione, oppure il cliente è escluso (spunta tolta).
+     Il blocco è identico nei tre portali: si modifica una volta e si ricopia uguale. -->
+<style>
+  .cf-ov { position:fixed; inset:0; background:rgba(0,0,0,0.62); display:none; z-index:9998; overflow-y:auto; padding:22px 16px 40px; }
+  .cf-ov.show { display:block; }
+  .cf-barra { max-width:1000px; margin:0 auto 14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--card-bg, #14213d); border:1px solid var(--card-border, rgba(255,255,255,0.12)); border-radius:10px; padding:12px 14px; color:var(--testo-chiaro, #fff); }
+  .cf-barra label { font-size:0.75rem; font-weight:600; color:var(--testo-muted); text-transform:uppercase; letter-spacing:0.07em; }
+  .cf-barra select { background:var(--input-bg); border:1px solid var(--input-border); color:var(--testo-chiaro); padding:8px 12px; border-radius:8px; font-size:0.85rem; outline:none; }
+  .cf-barra select option { color:#1a1a1a; }
+  .cf-barra .cf-azioni { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+  .cf-barra .btn { padding:8px 14px; font-size:0.82rem; }
+  .cf-header-azioni { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+
+  .fatt-doc .cf-riepilogo { display:flex; gap:22px; flex-wrap:wrap; margin:-4px 0 16px; font-size:11.5px; color:#6b7080; }
+  .fatt-doc .cf-riepilogo b { color:#1f2430; font-size:15px; margin-right:4px; }
+  .fatt-doc tbody tr.cf-partner td, .fatt-doc tbody tr.cf-partner:hover td { background:#eceef4; color:var(--bf-acc); font-weight:800; font-size:12.5px; text-transform:uppercase; letter-spacing:0.04em; padding:9px 10px; border-bottom:none; }
+  .fatt-doc tbody tr.cf-consulente td, .fatt-doc tbody tr.cf-consulente:hover td { background:#f6f7fa; color:#1f2430; font-weight:700; padding:7px 10px 7px 22px; border-bottom:1px solid #e7e8ee; }
+  .fatt-doc tbody tr.cf-partner td span, .fatt-doc tbody tr.cf-consulente td span { font-weight:500; color:#8a8f9c; text-transform:none; letter-spacing:0; font-size:10.5px; margin-left:8px; }
+  .fatt-doc tbody tr.cf-cliente td, .fatt-doc tbody tr.cf-cliente:nth-child(even) td { background:#fff; font-size:12.5px; }
+  .fatt-doc tbody tr.cf-cliente td:first-child { padding-left:22px; }
+  .fatt-doc tbody tr.cf-prima-az td { border-top:1px solid #d5d8e1; }
+  .fatt-doc td.cf-az { font-weight:600; color:#1f2430; }
+  .fatt-doc td.cf-az-vuota { color:transparent; }
+  .fatt-doc td.cf-mai { color:#b0b4bf; font-style:italic; }
+  .fatt-doc td.cf-nota { font-size:10.5px; color:#8a8f9c; }
+  .fatt-doc.fatt-stampa tbody tr.cf-partner td { font-size:10.5px; padding:7px 6px; }
+  .fatt-doc.fatt-stampa tbody tr.cf-consulente td { font-size:10px; padding:5px 6px 5px 16px; }
+  .fatt-doc.fatt-stampa tbody tr.cf-cliente td { font-size:10px; }
+  .fatt-doc.fatt-stampa tbody tr.cf-cliente td:first-child { padding-left:16px; }
+  .fatt-doc.fatt-stampa td.cf-nota { font-size:9px; }
+</style>
+
+<div class="cf-ov" id="cf-overlay">
+  <div class="cf-barra">
+    <label for="cf-edizione">Edizione</label>
+    <select id="cf-edizione"></select>
+    <div class="cf-azioni">
+      <button class="btn btn-outline" id="cf-btn-stampa" type="button">&#128424; Stampa</button>
+      <button class="btn btn-primary" id="cf-btn-pdf" type="button">&#11015; Scarica PDF</button>
+      <button class="btn btn-outline" id="cf-btn-excel" type="button">&#11015; Scarica Excel</button>
+      <button class="btn btn-ghost" id="cf-btn-chiudi" type="button">&#10005; Chiudi</button>
+    </div>
+  </div>
+  <div class="fatt-doc" id="cf-doc"></div>
+</div>
+
+<script>
+(function() {
+  var SESS_KEY = (typeof AUTH_KEYS !== 'undefined' && AUTH_KEYS.session) ? AUTH_KEYS.session : '';
+  var PROGETTO = SESS_KEY.indexOf('ab_') === 0 ? 'Academy Beauty'
+               : SESS_KEY.indexOf('mbsm_') === 0 ? 'MBS Manager'
+               : SESS_KEY.indexOf('mbse_') === 0 ? 'MBS Emilia' : 'Portale OSM';
+
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function cmp(a, b) { return String(a || '').localeCompare(String(b || ''), 'it', { sensitivity: 'base' }); }
+  function plurale(n, uno, tanti) { return n + ' ' + (n === 1 ? uno : tanti); }
+
+  // ---------- Pulsante in Gestione Clienti ----------
+  var btnPartner = document.querySelector('#page-clienti .section-header > button.btn-primary');
+  if (btnPartner && !document.getElementById('cf-btn-apri')) {
+    var gruppo = document.createElement('div');
+    gruppo.className = 'cf-header-azioni';
+    btnPartner.parentNode.insertBefore(gruppo, btnPartner);
+    var b = document.createElement('button');
+    b.className = 'btn btn-outline';
+    b.id = 'cf-btn-apri';
+    b.type = 'button';
+    b.title = 'Documento con i clienti in anagrafica non iscritti alla Scuola';
+    b.textContent = 'Clienti fermi';
+    gruppo.appendChild(b);
+    gruppo.appendChild(btnPartner);
+  }
+
+  // ---------- Logo (stesso criterio della Fatturazione) ----------
+  var _logoCache = {};
+  function logoSrc() {
+    var best = null, bestW = 0;
+    document.querySelectorAll('img[src^="data:image"], img.logo-img').forEach(function(img) {
+      if (img.closest && (img.closest('#cf-overlay') || img.closest('#page-fatturazione'))) return;
+      var w = img.naturalWidth || 0;
+      if (w > bestW) { bestW = w; best = img; }
+    });
+    if (!best) return '';
+    var src = best.getAttribute('src');
+    if (_logoCache[src]) return _logoCache[src];
+    try {
+      var w = best.naturalWidth, h = best.naturalHeight;
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      var cx = cv.getContext('2d'); cx.drawImage(best, 0, 0);
+      var px = cx.getImageData(0, 0, w, h).data;
+      var x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var k = (y * w + x) * 4;
+        var vuoto = px[k + 3] < 20 || (px[k] > 245 && px[k + 1] > 245 && px[k + 2] > 245);
+        if (!vuoto) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      if (x1 < 0) return (_logoCache[src] = src);
+      var out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+      out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+      return (_logoCache[src] = out.toDataURL('image/png'));
+    } catch (e) { return (_logoCache[src] = src); }
+  }
+
+  // ---------- Dati ----------
+  function iscritta(az, ed) { return typeof isIscrittaInEdizione === 'function' ? !!isIscrittaInEdizione(az, ed) : false; }
+
+  // Ultima edizione (prima di quella scelta) in cui l'azienda era iscritta
+  function ultimaIscrizione(az, edizione) {
+    var eds = state.edizioni || [];
+    var idx = eds.indexOf(edizione);
+    for (var i = (idx < 0 ? eds.length : idx) - 1; i >= 0; i--) if (iscritta(az, eds[i])) return eds[i];
+    return '';
+  }
+
+  /* Gruppi ordinati: [{ partner, consulenti: [{ nome, righe: [{ azienda, cliente, cognome, ultima, nota }] }] }] */
+  function datiClientiFermi(edizione) {
+    var mappa = {};
+    (state.partners || []).forEach(function(p) {
+      (p.consulenti || []).forEach(function(c) {
+        (c.aziende || []).forEach(function(az) {
+          var aziendaIscritta = iscritta(az, edizione);
+          var persone = az.persone || [];
+          var righe = [];
+          var ultima = aziendaIscritta ? edizione : ultimaIscrizione(az, edizione);
+          if (!aziendaIscritta && persone.length === 0) {
+            righe.push({ azienda: az.name || '', cliente: '', cognome: '', ultima: ultima, nota: 'Nessun nominativo in anagrafica' });
+          }
+          persone.forEach(function(pe) {
+            if (aziendaIscritta && pe.iscritta !== false) return; // iscritto alla Scuola: non è un cliente fermo
+            righe.push({
+              azienda: az.name || '',
+              cliente: ((pe.nome || '') + ' ' + (pe.cognome || '')).trim(),
+              cognome: pe.cognome || pe.nome || '',
+              ultima: ultima,
+              nota: aziendaIscritta ? 'Azienda iscritta, cliente escluso dalle iscrizioni' : ''
+            });
+          });
+          if (!righe.length) return;
+          var kp = (p.name || '').trim() || '—', kc = (c.name || '').trim() || '—';
+          if (!mappa[kp]) mappa[kp] = {};
+          if (!mappa[kp][kc]) mappa[kp][kc] = [];
+          Array.prototype.push.apply(mappa[kp][kc], righe);
+        });
+      });
+    });
+    return Object.keys(mappa).sort(cmp).map(function(kp) {
+      return {
+        partner: kp,
+        consulenti: Object.keys(mappa[kp]).sort(cmp).map(function(kc) {
+          var righe = mappa[kp][kc].sort(function(a, b) { return cmp(a.azienda, b.azienda) || cmp(a.cognome, b.cognome) || cmp(a.cliente, b.cliente); });
+          return { nome: kc, righe: righe };
+        })
+      };
+    });
+  }
+
+  function edizioneScelta() {
+    var sel = document.getElementById('cf-edizione');
+    return sel && sel.value ? sel.value : state.edition;
+  }
+  function nomeFile(ext) {
+    var d = new Date();
+    var data = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return data + '_clienti-fermi-' + (PROGETTO + '-' + edizioneScelta()).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.' + ext;
+  }
+
+  // ---------- Documento ----------
+  function disegna() {
+    var edizione = edizioneScelta();
+    var gruppi = datiClientiFermi(edizione);
+    var nClienti = 0, aziende = {}, nConsulenti = 0;
+    gruppi.forEach(function(g) { g.consulenti.forEach(function(c) {
+      nConsulenti++;
+      c.righe.forEach(function(r) { if (r.cliente) nClienti++; aziende[g.partner + '|' + c.nome + '|' + r.azienda] = 1; });
+    }); });
+    var nAziende = Object.keys(aziende).length;
+    var oggi = new Date().toLocaleDateString('it-IT', { day: '2-digit', month: 'long', year: 'numeric' });
+    var logo = logoSrc();
+
+    var html = '<div class="fatt-doc-head">' +
+        '<div style="display:flex;align-items:center;gap:16px;">' +
+          (logo ? '<img src="' + esc(logo) + '" alt="">' : '') +
+          '<div><div class="fatt-doc-kicker">' + esc(PROGETTO) + '</div><div class="fatt-doc-title">Clienti fermi</div></div>' +
+        '</div>' +
+        '<div class="fatt-doc-meta">Non iscritti all\'edizione<br><b>' + esc(edizione) + '</b><br>Generato il ' + esc(oggi) + '</div>' +
+      '</div>';
+    html += '<div class="cf-riepilogo"><span><b>' + nClienti + '</b>' + (nClienti === 1 ? 'cliente' : 'clienti') + '</span>' +
+      '<span><b>' + nAziende + '</b>' + (nAziende === 1 ? 'azienda' : 'aziende') + '</span>' +
+      '<span><b>' + nConsulenti + '</b>' + (nConsulenti === 1 ? 'consulente' : 'consulenti') + '</span></div>';
+
+    if (!gruppi.length) {
+      html += '<div class="fatt-doc-vuoto">Tutti i clienti in anagrafica risultano iscritti a questa edizione.</div>';
+    } else {
+      html += '<table><thead><tr><th>Cliente</th><th>Azienda</th><th>Ultima iscrizione azienda</th><th>Note</th></tr></thead><tbody>';
+      gruppi.forEach(function(g) {
+        var tot = g.consulenti.reduce(function(s, c) { return s + c.righe.filter(function(r) { return r.cliente; }).length; }, 0);
+        html += '<tr class="cf-partner"><td colspan="4">' + esc(g.partner) + '<span>' + plurale(tot, 'cliente', 'clienti') + '</span></td></tr>';
+        g.consulenti.forEach(function(c) {
+          var n = c.righe.filter(function(r) { return r.cliente; }).length;
+          html += '<tr class="cf-consulente"><td colspan="4">' + esc(c.nome) + '<span>' + plurale(n, 'cliente', 'clienti') + '</span></td></tr>';
+          var prec = null;
+          c.righe.forEach(function(r) {
+            var nuova = r.azienda !== prec;
+            prec = r.azienda;
+            html += '<tr class="cf-cliente' + (nuova ? ' cf-prima-az' : '') + '">' +
+              '<td class="nome">' + (r.cliente ? esc(r.cliente) : '—') + '</td>' +
+              '<td class="cf-az' + (nuova ? '' : ' cf-az-vuota') + '">' + esc(r.azienda || '—') + '</td>' +
+              '<td' + (r.ultima ? '' : ' class="cf-mai"') + '>' + esc(r.ultima || 'Mai iscritta') + '</td>' +
+              '<td class="cf-nota">' + esc(r.nota) + '</td></tr>';
+          });
+        });
+      });
+      html += '</tbody></table>';
+    }
+    html += '<div class="fatt-doc-foot"><span>' + esc(PROGETTO) + ' &mdash; Clienti fermi</span><span>Dati da Gestione Clienti</span></div>';
+    document.getElementById('cf-doc').innerHTML = html;
+  }
+
+  function apri() {
+    var sel = document.getElementById('cf-edizione');
+    var corrente = state.edition;
+    var eds = (state.edizioni || []).slice();
+    if (corrente && eds.indexOf(corrente) < 0) eds.push(corrente);
+    sel.innerHTML = eds.map(function(e) { return '<option value="' + esc(e) + '"' + (e === corrente ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('');
+    disegna();
+    document.getElementById('cf-overlay').classList.add('show');
+    document.getElementById('cf-overlay').scrollTop = 0;
+  }
+  function chiudi() { document.getElementById('cf-overlay').classList.remove('show'); }
+
+  // ---------- Stampa, PDF, Excel ----------
+  function cssDocumento() {
+    var acc = getComputedStyle(document.documentElement).getPropertyValue('--bf-acc').trim() || '#b3468d';
+    var css = '';
+    for (var i = 0; i < document.styleSheets.length; i++) {
+      try {
+        var rules = document.styleSheets[i].cssRules;
+        for (var j = 0; j < rules.length; j++) if (rules[j].cssText.indexOf('.fatt-doc') >= 0) css += rules[j].cssText + '\n';
+      } catch (e) {}
+    }
+    return ':root{--bf-acc:' + acc + ';}' + css +
+      '@page{size:A4;margin:12mm;} body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;} .fatt-doc{box-shadow:none;border-radius:0;padding:0;max-width:none;}';
+  }
+
+  function stampa() {
+    var doc = document.getElementById('cf-doc');
+    var fr = document.createElement('iframe');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(fr);
+    var d = fr.contentWindow.document;
+    d.open();
+    d.write('<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>' + esc(nomeFile('pdf').replace('.pdf', '')) + '</title><style>' + cssDocumento() + '</style></head><body><div class="fatt-doc fatt-stampa">' + doc.innerHTML + '</div></body></html>');
+    d.close();
+    setTimeout(function() {
+      fr.contentWindow.focus();
+      fr.contentWindow.print();
+      setTimeout(function() { fr.remove(); }, 1500);
+    }, 400);
+  }
+
+  function scaricaPdf() {
+    if (typeof html2pdf === 'undefined') {
+      if (typeof toast === 'function') toast('Download PDF non disponibile: si apre la stampa, scegli "Salva come PDF"');
+      return stampa();
+    }
+    var clone = document.getElementById('cf-doc').cloneNode(true);
+    clone.removeAttribute('id');
+    clone.classList.add('fatt-stampa');
+    clone.style.cssText = 'box-shadow:none;border-radius:0;max-width:none;width:180mm;padding:0;margin:0;box-sizing:border-box;';
+    var box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff;';
+    box.appendChild(clone);
+    document.body.appendChild(box);
+    html2pdf().set({
+      margin: [12, 10, 12, 10],
+      filename: nomeFile('pdf'),
+      image: { type: 'jpeg', quality: 0.97 },
+      html2canvas: { scale: 2, backgroundColor: '#ffffff' },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['css', 'legacy'], avoid: 'tr' }
+    }).from(clone).save().then(function() { box.remove(); }, function() { box.remove(); });
+  }
+
+  function scaricaExcel() {
+    var q = function(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+    var linee = [['Partner', 'Consulente', 'Azienda', 'Cliente', 'Ultima iscrizione azienda', 'Note'].map(q).join(';')];
+    datiClientiFermi(edizioneScelta()).forEach(function(g) { g.consulenti.forEach(function(c) { c.righe.forEach(function(r) {
+      linee.push([g.partner, c.nome, r.azienda, r.cliente, r.ultima || 'Mai iscritta', r.nota].map(q).join(';'));
+    }); }); });
+    var blob = new Blob(['\ufeff' + linee.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nomeFile('csv');
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  // ---------- Eventi ----------
+  var bApri = document.getElementById('cf-btn-apri');
+  if (bApri) bApri.addEventListener('click', apri);
+  document.getElementById('cf-edizione').addEventListener('change', disegna);
+  document.getElementById('cf-btn-stampa').addEventListener('click', stampa);
+  document.getElementById('cf-btn-pdf').addEventListener('click', scaricaPdf);
+  document.getElementById('cf-btn-excel').addEventListener('click', scaricaExcel);
+  document.getElementById('cf-btn-chiudi').addEventListener('click', chiudi);
+  document.getElementById('cf-overlay').addEventListener('click', function(e) { if (e.target === this) chiudi(); });
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && document.getElementById('cf-overlay').classList.contains('show')) chiudi(); });
+})();
+</script>
+<!-- ===== FINE MODULO COMUNE CLIENTI FERMI ===== -->
 
 <!-- ===== STATISTICHE AZIENDALI, STATISTICHE PERSONALI, SCHEDA CLIENTE E CARTELLINA (2026-12-08) ===== -->
 <script>
@@ -10887,10 +11201,13 @@ var SCC_CSS_MM = "*{margin:0;padding:0;box-sizing:border-box}"
   + ".testo-nome{font-size:9px;font-weight:700;color:#b3458c;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px}"
   + ".testo-riga{font-size:11px;line-height:1.38;color:#1a1a1a}.testo-riga .k{color:#6b7689}"
   + ".testo-ph{font-size:11px;color:#9aa8bc;font-style:italic}"
-  + ".stat-nome{font-size:13px;font-weight:700;color:#08235b;line-height:1.25;margin-bottom:6px}"
-  + ".stat-valore{font-size:26px;font-weight:800;color:#08235b;line-height:1.05;font-variant-numeric:tabular-nums}"
-  + ".stat-quando{font-size:9.5px;color:#6b7689;margin-top:2px}"
-  + ".stat-var{font-size:11px;font-weight:700;margin-top:6px}.su{color:#1f9a5c}.giu{color:#d33a3a}"
+  + ".stat-item{padding:6px 0;border-bottom:1px solid #e6ebf2}.stat-item:first-of-type{padding-top:0}.stat-item:last-child{border-bottom:none;padding-bottom:0}"
+  + ".stat-nome{font-size:11px;font-weight:700;color:#08235b;line-height:1.3;margin-bottom:3px;overflow-wrap:anywhere}"
+  + ".stat-riga{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px}"
+  + ".stat-valore{font-size:17px;font-weight:800;color:#08235b;line-height:1.1;font-variant-numeric:tabular-nums}"
+  + ".stat-quando{font-size:9.5px;color:#6b7689}"
+  + ".stat-var{font-size:10px;font-weight:700}.su{color:#1f9a5c}.giu{color:#d33a3a}"
+  + ".testo-nome,.testo-riga,.study-nome,.header-nome{overflow-wrap:anywhere}"
   + ".stat-altre{margin-top:8px;padding-top:6px;border-top:1px solid #e6ebf2;font-size:9.5px;color:#4a5568;line-height:1.45}"
   + ".page-footer{position:absolute;bottom:8mm;left:14mm;right:14mm;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e0e0e0;padding-top:4px}"
   + ".footer-text{font-size:7px;color:#9a9a9a;letter-spacing:0.05em}.footer-page{font-size:7px;color:#08235b;font-weight:600;opacity:0.6}"
@@ -11025,7 +11342,45 @@ function _sccAnelloPct(pct, size) {
     + '</svg>';
 }
 
-function _sccTaglia(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; }
+// Nella scheda cartellina non si taglia più nessun testo (deciso da Lorenzo 2026-12-11): va a capo,
+// e se un riquadro si riempie troppo il testo viene rimpicciolito in sccAdattaTesti.
+function _sccTaglia(t) { return String(t || ''); }
+
+// Fa stare tutto il testo nei riquadri "Obiettivo personale" e "Statistica di miglioramento":
+// 1) i due riquadri si allungano (alla pari) usando lo spazio libero in fondo alla pagina;
+// 2) se non basta, il testo si rimpicciolisce (fino al 75%);
+// 3) se ancora non basta, il grafico "Andamento" si accorcia per fare posto.
+function sccAdattaTesti(doc, win) {
+  function eccesso(boxes) { return boxes.reduce(function(m, b) { return Math.max(m, b.scrollHeight - b.clientHeight); }, 0); }
+  Array.prototype.forEach.call(doc.querySelectorAll('.page'), function(pagina) {
+    var boxes = Array.prototype.slice.call(pagina.querySelectorAll('.box-text'));
+    if (!boxes.length || eccesso(boxes) <= 1) return;
+    var h0 = boxes[0].offsetHeight;
+    function altezza(h) { boxes.forEach(function(b) { b.style.height = h + 'px'; }); }
+    // spazio libero tra l'ultimo contenuto e il piè di pagina
+    var piede = pagina.querySelector('.page-footer');
+    var fondo = 0;
+    Array.prototype.forEach.call(pagina.children, function(el) { if (el !== piede) fondo = Math.max(fondo, el.getBoundingClientRect().bottom); });
+    var libero = piede ? Math.max(0, piede.getBoundingClientRect().top - 14 - fondo) : 0;
+    altezza(h0 + Math.min(eccesso(boxes) + 2, libero));
+    if (eccesso(boxes) > 1) {
+      boxes.forEach(function(box) {
+        var els = [box].concat(Array.prototype.slice.call(box.querySelectorAll('*')));
+        var orig = els.map(function(el) { return parseFloat(win.getComputedStyle(el).fontSize) || 11; });
+        for (var f = 0.95; f >= 0.749 && box.scrollHeight > box.clientHeight + 1; f -= 0.05) {
+          els.forEach(function(el, i) { el.style.fontSize = (orig[i] * f).toFixed(2) + 'px'; });
+        }
+      });
+    }
+    var resto = eccesso(boxes);
+    var grafico = pagina.querySelector('.chart-medium');
+    if (resto > 1 && grafico) {
+      var g = Math.min(resto + 2, Math.max(0, grafico.offsetHeight - 130));
+      grafico.style.height = (grafico.offsetHeight - g) + 'px';
+      altezza(boxes[0].offsetHeight + g);
+    }
+  });
+}
 
 // d = { nome, ruolo, azienda, fatturato: {anno:[12]}, stats: [stat], corsi: [{nome, fatto, edizione}] }
 function sccCostruisciPagine(d) {
@@ -11047,7 +11402,7 @@ function sccCostruisciPagine(d) {
   var princ = conValori.find(function(x) { return Object.keys(x.valori).length; }) || conValori[0] || null;
 
   // Obiettivo personale (e del titolare) di ogni statistica
-  var conObiettivi = stats.filter(function(st) { return st.obiettivoPersonale || st.obiettivoTitolare; }).slice(0, 3);
+  var conObiettivi = stats.filter(function(st) { return st.obiettivoPersonale || st.obiettivoTitolare; });
   var boxOb = conObiettivi.length
     ? '<div class="box box-text" style="padding-top:20px"><span class="tag">Testo</span>' + conObiettivi.map(function(st) {
         return '<div class="testo-voce">' + (stats.length > 1 ? '<div class="testo-nome">' + sccEsc(_sccTaglia(st.nome || 'Statistica', 48)) + '</div>' : '')
@@ -11057,24 +11412,23 @@ function sccCostruisciPagine(d) {
       }).join('') + '</div>'
     : vuoto('box-text', 'Nessun obiettivo personale inserito<br>(portale, pagina Statistiche)');
 
-  // Statistica di miglioramento: nome, ultimo valore e confronto con lo stesso mese dell'anno prima
+  // Statistiche di miglioramento: tutte allo stesso livello (nome, ultimo valore, mese, confronto con l'anno prima)
   var boxSt;
-  if (princ) {
-    var u = _ultimoValoreMM(princ.valori), tipo = princ.st.tipo;
-    var varHtml = '';
-    if (u && u.prec !== null && u.prec !== 0) {
-      var pv = (u.valore - u.prec) / Math.abs(u.prec) * 100;
-      varHtml = '<div class="stat-var ' + (pv >= 0 ? 'su' : 'giu') + '">' + (pv >= 0 ? '+' : '−') + Math.abs(pv).toFixed(1).replace('.', ',') + '% rispetto a ' + MESI_N[u.mese] + ' ' + (parseInt(u.anno, 10) - 1) + '</div>';
-    }
-    var altre = conValori.filter(function(x) { return x !== princ; }).slice(0, 2).map(function(x) {
-      var ua = _ultimoValoreMM(x.valori);
-      return sccEsc(_sccTaglia(x.st.nome || 'Statistica', 40)) + ': <b>' + (ua ? _fmtValoreMM(ua.valore, x.st.tipo) : '—') + '</b>';
-    });
+  if (conValori.length) {
     boxSt = '<div class="box box-text" style="padding-top:20px"><span class="tag">Testo</span>'
-      + '<div class="stat-nome">' + sccEsc(_sccTaglia(princ.st.nome || 'Statistica senza nome', 70)) + '</div>'
-      + (u ? '<div class="stat-valore">' + _fmtValoreMM(u.valore, tipo) + '</div><div class="stat-quando">Ultimo valore inserito · ' + MESI_N[u.mese] + ' ' + u.anno + '</div>' + varHtml
-           : '')
-      + (altre.length ? '<div class="stat-altre">Altre statistiche — ' + altre.join(' · ') + '</div>' : '')
+      + conValori.map(function(x) {
+          var u = _ultimoValoreMM(x.valori);
+          var varHtml = '';
+          if (u && u.prec !== null && u.prec !== 0) {
+            var pv = (u.valore - u.prec) / Math.abs(u.prec) * 100;
+            varHtml = '<span class="stat-var ' + (pv >= 0 ? 'su' : 'giu') + '">' + (pv >= 0 ? '+' : '−') + Math.abs(pv).toFixed(1).replace('.', ',') + '% rispetto a ' + MESI_N[u.mese] + ' ' + (parseInt(u.anno, 10) - 1) + '</span>';
+          }
+          return '<div class="stat-item"><div class="stat-nome">' + sccEsc(x.st.nome || 'Statistica senza nome') + '</div>'
+            + (u ? '<div class="stat-riga"><span class="stat-valore">' + _fmtValoreMM(u.valore, x.st.tipo) + '</span>'
+                 + '<span class="stat-quando">' + MESI_N[u.mese] + ' ' + u.anno + '</span>' + varHtml + '</div>'
+                 : '<div class="stat-riga"><span class="stat-quando">Nessun valore inserito</span></div>')
+            + '</div>';
+        }).join('')
       + '</div>';
   } else {
     boxSt = vuoto('box-text', 'Nessuna statistica personale inserita<br>(portale, pagina Statistiche)');
@@ -11189,6 +11543,8 @@ async function sccScaricaPdf(d, nomeFile) {
       + '<style>' + doc0.css + '</style></head><body>' + doc0.pagine.join('') + '</body></html>');
     doc.close();
     try { await Promise.race([doc.fonts.ready, new Promise(function(r) { setTimeout(r, 2500); })]); } catch (e) {}
+    fase = 'adattamento testi';
+    sccAdattaTesti(doc, fr.contentWindow);
     fase = 'creazione PDF';
     var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
     // html2canvas si blocca su elementi larghi o alti 0 con sfondo sfumato/immagine: tolgo lo sfondo a quelli
