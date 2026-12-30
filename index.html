@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- WEBAPP --><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="app-192.png"><link rel="apple-touch-icon" href="app-180.png"><meta name="theme-color" content="#08235b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MBS Manager">
 <title>MBS Manager — Portale di Monitoraggio</title>
 <style>
   /* ===== RESET & BASE ===== */
@@ -11787,8 +11788,16 @@ function generaSchedaCartellina(nome, cognome, azienda, consulente) {
   #iscritti-table.ux-compatta td.ux-azioni-riga .btn-apri-scheda { display: none; }
   #iscritti-table.ux-compatta td.ux-c-corso { min-width: 150px; max-width: 210px; }
   #iscritti-table.ux-compatta td.ux-c-azienda { min-width: 150px; }
+  #iscritti-table.ux-compatta td.ux-c-cons { min-width: 152px; }
+  #iscritti-table.ux-compatta td.ux-azioni-riga > * { vertical-align: middle; }
+  #iscritti-table.ux-compatta td.ux-azioni-riga .btn { min-height: 32px; padding: 0 9px; }
   #iscritti-table.ux-compatta td.ux-c-tipo { min-width: 104px; }
   #iscritti-table.ux-compatta td.ux-c-quota { width: 112px; }
+  /* MBS Emilia ha due giornate: colonne più strette per far stare tutto */
+  #iscritti-table.ux-compatta.ux-due-giorni td, #iscritti-table.ux-compatta.ux-due-giorni th { padding-left: 4px !important; padding-right: 4px !important; font-size: 0.8rem; }
+  #iscritti-table.ux-compatta.ux-due-giorni td.ux-c-tipo { min-width: 92px; } #iscritti-table.ux-compatta.ux-due-giorni td.ux-c-tipo .td-select { padding-left: 6px; padding-right: 2px; }
+  #iscritti-table.ux-compatta.ux-due-giorni td.ux-c-corso { min-width: 118px; } #iscritti-table.ux-compatta.ux-due-giorni td.ux-c-azienda { min-width: 128px; } #iscritti-table.ux-compatta.ux-due-giorni td.ux-c-quota { width: 84px; }
+  #iscritti-table.ux-compatta.ux-due-giorni .ux-dettagli { padding: 0 7px; } #iscritti-table.ux-compatta.ux-due-giorni td.ux-c-cons { min-width: 146px; } #iscritti-table.ux-compatta td.ux-c-cons .td-input { padding-left: 2px; padding-right: 0; } #iscritti-table.ux-compatta.ux-due-giorni .ux-fermo .td-input { min-width: 74px !important; } #iscritti-table.ux-compatta.ux-due-giorni th { white-space: normal; line-height: 1.15; }
   #iscritti-table .ux-fermo { position: sticky; left: 0; z-index: 2; background: var(--ux-carta); }
   #iscritti-table .ux-fermo.secondo { left: var(--ux-primo, 150px); box-shadow: 1px 0 0 var(--ux-riga); }
   #iscritti-table tr.ux-scelta td { background: var(--rosa-light, var(--accento-light)); }
@@ -12105,6 +12114,15 @@ function generaSchedaCartellina(nome, cognome, azienda, consulente) {
   ['nav-user-badge', 'nav-user-label', 'nav-admin-btn', 'nav-btn-admin-ab', 'nav-btn-esporta', 'nav-logout-btn', 'nav-btn-logout-ab'].forEach(function (id) {
     var b = $(id); if (!b) return; if (b.tagName === 'BUTTON') { b.className = 'ux-riga-menu'; b.textContent = /admin/.test(id) ? 'Amministrazione' : /esporta/.test(id) ? 'Esporta dati' : 'Esci'; } tU.appendChild(b);
   });
+  // Webapp: il pulsante compare solo dove il portale si può installare e non lo è già
+  var invito = null, iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), installata = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  var bInst = bottone('ux-riga-menu', 'Installa come app', function () {
+    if (invito) { invito.prompt(); invito.userChoice.then(function () { invito = null; bInst.style.display = 'none'; }); }
+    else alert('Per installare il portale su iPhone o iPad:\n\n1. Apri questa pagina con Safari\n2. Tocca il pulsante Condividi\n3. Scegli "Aggiungi alla schermata Home"');
+  });
+  bInst.style.display = iOS && !installata ? '' : 'none'; tU.insertBefore(bInst, $('nav-logout-btn') && tU.contains($('nav-logout-btn')) ? $('nav-logout-btn') : tU.contains($('nav-btn-logout-ab')) ? $('nav-btn-logout-ab') : null);
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invito = e; bInst.style.display = ''; });
+  window.addEventListener('appinstalled', function () { invito = null; bInst.style.display = 'none'; });
   creaTendina(menuUtente, bU, tU);
   destra.append(btnCerca, selEd, btnTema, menuUtente);
   var marchio = nav.querySelector('.navbar-brand');
@@ -12254,13 +12272,14 @@ function generaSchedaCartellina(nome, cognome, azienda, consulente) {
   }
 
   /* ---------- Registro compatto con pannello laterale ---------- */
-  var tab = $('iscritti-table'), SECONDARIE = ['partner', 'consulente', 'sportello', 'incr. fatturato %', 'statistica', 'esercizio', 'programmazione', 'corso successivo', 'project manager', 'ultima partecipazione'];
+  var tab = $('iscritti-table'), SECONDARIE = ['partner', 'sportello', 'incr. fatturato %', 'statistica', 'esercizio', 'programmazione', 'corso successivo', 'project manager', 'ultima partecipazione'];
   var intest = Array.prototype.map.call(tab.querySelectorAll('thead th'), function (t) { return t.textContent.trim(); }), chiaviCol = intest.map(function (t) { return t.toLowerCase(); });
   var CLASSI = chiaviCol.map(function (t) {
     if (SECONDARIE.indexOf(t) >= 0) return ['ux-nasc']; if (t === 'nome') return ['ux-fermo']; if (t === 'cognome') return ['ux-fermo', 'secondo'];
-    if (t === 'azienda') return ['ux-c-azienda']; if (/^tipo/.test(t)) return ['ux-c-tipo']; if (/^manuale/.test(t)) return ['ux-c-corso']; if (/^quota/.test(t)) return ['ux-c-quota']; if (t === 'azioni') return ['ux-azioni-riga']; return [];
+    if (t === 'azienda') return ['ux-c-azienda']; if (t === 'consulente') return ['ux-c-cons']; if (/^tipo/.test(t)) return ['ux-c-tipo']; if (/^manuale/.test(t)) return ['ux-c-corso']; if (/^quota/.test(t)) return ['ux-c-quota']; if (t === 'azioni') return ['ux-azioni-riga']; return [];
   });
   tab.querySelectorAll('thead th').forEach(function (t, i) { CLASSI[i].forEach(function (c) { t.classList.add(c); }); });
+  if (DUE_GIORNI) tab.classList.add('ux-due-giorni');
   function compatta() { return pref('registro') !== 'completo'; }
   var barra = el('div', 'ux-filtri no-print'), pulsanti = {};
   [['tutti', 'Tutti'], ['presenti', 'Presenti'], ['assenti', 'Non presenti'], ['corso', 'Senza corso'], ['pm', 'Senza Project Manager']].forEach(function (f) {
@@ -12358,7 +12377,7 @@ function generaSchedaCartellina(nome, cognome, azienda, consulente) {
     l.sort(function (a, b) { return norm(a.cognome + ' ' + a.nome).localeCompare(norm(b.cognome + ' ' + b.nome)); });
     accLista.replaceChildren.apply(accLista, l.map(function (i) {
       var on = !!i[c] && atteso(i), b = bottone('ux-persona' + (on ? ' arrivata' : ''), null, function () { segnaArrivo(i.id); }), d = el('span');
-      b.setAttribute('aria-pressed', String(on)); d.append(el('strong', null, ((i.cognome || '') + ' ' + (i.nome || '')).trim()), el('small', null, (i.azienda || '') + (atteso(i) ? '' : ' · non era segnato come presente')));
+      b.setAttribute('aria-pressed', String(on)); d.append(el('strong', null, ((i.cognome || '') + ' ' + (i.nome || '')).trim()), el('small', null, [i.azienda, i.consulente && 'Consulente: ' + i.consulente].filter(Boolean).join(' · ') + (atteso(i) ? '' : ' · non era segnato come presente')));
       b.append(el('span', 'ux-iniziali', ((i.nome || '').trim().charAt(0) + (i.cognome || '').trim().charAt(0)).toUpperCase()), d, el('span', 'stato', on ? 'Arrivato' : 'Segna arrivo')); return b;
     }));
     if (!l.length) accLista.appendChild(el('p', 'ux-vuoto', q ? 'Nessun iscritto trovato con questo nome.' : !attesi.length ? 'Nessuno è ancora segnato come presente. Le presenze si segnano nel Registro iscritti.' : accVista === 'mancano' ? 'Sono arrivati tutti.' : 'Non è ancora arrivato nessuno.'));
