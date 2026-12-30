@@ -9303,7 +9303,7 @@ function _downloadFallback(blob, filename) {
       '<div style="' + esc(boxRif ? boxRif.style.cssText : '') + '">' +
         '<p style="font-size:0.8rem;color:var(--testo-muted);margin-bottom:14px;">' +
           'Quando in Iscritti scegli il tipo <b>Diplomato</b>, la quota del cliente diventa questa. Puoi sempre cambiarla a mano sulla singola riga.<br>' +
-          'Lascia vuoto se non vuoi una quota standard. Le quote già inserite non vengono toccate.' +
+          (PROGETTO === 'MBS Manager' ? 'Se lasci vuoto, il diplomato paga <b>metà</b> della quota della sua azienda. ' : 'Lascia vuoto se non vuoi una quota standard. ') + 'Le quote già inserite non vengono toccate.' +
         '</p>' +
         '<div style="display:flex;gap:8px;align-items:center;">' +
           '<span style="font-size:0.9rem;color:var(--testo-muted);">€</span>' +
@@ -9331,6 +9331,12 @@ function _downloadFallback(blob, filename) {
     if (typeof toast === 'function') toast(v === '' ? 'Quota standard Diplomati rimossa' : 'Quota standard Diplomati: ' + eur(state.quotaDiplomati));
   };
 
+  // MBS Manager (Lorenzo, 2026-12-30): il diplomato paga metà del prezzo della sua azienda, salvo quota standard impostata a mano
+  function quotaPerDiplomato(isc) {
+    var std = quotaStdDiplomati();
+    if (std !== null || PROGETTO !== 'MBS Manager' || typeof calcolaQuotaDefault !== 'function') return std;
+    var piena = parseFloat(calcolaQuotaDefault(isc)); return isNaN(piena) ? null : Math.round(piena * 50) / 100;
+  }
   var _updIscPrima = window.updateIscritto;
   if (typeof _updIscPrima === 'function') {
     window.updateIscritto = function(gi, field, val) {
@@ -9340,7 +9346,7 @@ function _downloadFallback(blob, filename) {
       var res = _updIscPrima.apply(this, arguments);
       if (!isc || !campoTipo) return res;
       var ora = isDiplomato(isc, true);
-      var std = quotaStdDiplomati();
+      var std = quotaPerDiplomato(isc);
       if (std === null || era === ora) return res;
       if (ora) {
         isc.quota = std;
@@ -11176,57 +11182,7 @@ function _apriSchedaCliente(nome, cognome, azienda, consulente) {
 // Riproduce il modello MBS MANAGER/MATERIALI/2026-09-18_scheda-cartellina-template.html
 // in una finestra nascosta, fotografa le 2 pagine A4 e le scarica come PDF.
 
-var SCC_CSS_MM = "*{margin:0;padding:0;box-sizing:border-box}"
-  + "body{font-family:'Inter',sans-serif;background:#fff;color:#1a1a1a}"
-  + ".page{width:210mm;height:297mm;background:#fff;padding:14mm 14mm 12mm;position:relative;overflow:hidden}"
-  + ".header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #08235b;padding-bottom:14px;margin-bottom:24px}"
-  + ".header-left{display:flex;flex-direction:column;gap:2px;max-width:58%}"
-  + ".header-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;max-width:40%;text-align:right}"
-  + ".header-label{font-size:9px;font-weight:600;color:#b3458c;text-transform:uppercase;letter-spacing:0.08em}"
-  + ".header-nome{font-size:18px;font-weight:700;color:#08235b;padding-bottom:2px;line-height:1.2}"
-  + ".header-sub{font-size:11px;font-style:italic;color:#5a6478;margin-top:2px}"
-  + ".logo-badge{background:#08235b;color:#fff;font-size:8px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;padding:4px 8px;border-radius:3px}"
-  + ".logo-badge span{color:#e58cc4}"
-  + ".section{margin-bottom:20px}"
-  + ".section-title{font-size:10px;font-weight:700;color:#08235b;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:9px;display:flex;align-items:center;gap:6px}"
-  + ".section-title::after{content:'';flex:1 1 auto;min-width:16px;height:1px;background:#08235b22}"
-  + ".accent-dot{width:6px;height:6px;background:#b3458c;border-radius:50%;flex-shrink:0}"
-  + ".box{border:1px solid #d6deea;border-radius:6px;background:#fff;position:relative;padding:8px 10px}"
-  + ".box .tag{position:absolute;top:5px;left:8px;font-size:7.5px;font-weight:700;color:#b3458c;text-transform:uppercase;letter-spacing:0.06em}"
-  + ".box.vuoto{display:flex;align-items:center;justify-content:center;text-align:center;color:#9aa8bc;font-size:11px;font-style:italic;background:#fafcff;border-style:dashed}"
-  + ".chart-large{height:262px}.chart-medium{height:218px}.box-text{height:168px;overflow:hidden}"
-  + ".chart-large svg,.chart-medium svg{display:block;width:100%;height:100%}"
-  + ".grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}"
-  + ".testo-voce{margin-bottom:7px}.testo-voce:last-child{margin-bottom:0}"
-  + ".testo-nome{font-size:9px;font-weight:700;color:#b3458c;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px}"
-  + ".testo-riga{font-size:11px;line-height:1.38;color:#1a1a1a}.testo-riga .k{color:#6b7689}"
-  + ".testo-ph{font-size:11px;color:#9aa8bc;font-style:italic}"
-  + ".stat-item{padding:6px 0;border-bottom:1px solid #e6ebf2}.stat-item:first-of-type{padding-top:0}.stat-item:last-child{border-bottom:none;padding-bottom:0}"
-  + ".stat-nome{font-size:11px;font-weight:700;color:#08235b;line-height:1.3;margin-bottom:3px;overflow-wrap:anywhere}"
-  + ".stat-riga{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px}"
-  + ".stat-valore{font-size:17px;font-weight:800;color:#08235b;line-height:1.1;font-variant-numeric:tabular-nums}"
-  + ".stat-quando{font-size:9.5px;color:#6b7689}"
-  + ".stat-var{font-size:10px;font-weight:700}.su{color:#1f9a5c}.giu{color:#d33a3a}"
-  + ".testo-nome,.testo-riga,.study-nome,.header-nome{overflow-wrap:anywhere}"
-  + ".stat-altre{margin-top:8px;padding-top:6px;border-top:1px solid #e6ebf2;font-size:9.5px;color:#4a5568;line-height:1.45}"
-  + ".page-footer{position:absolute;bottom:8mm;left:14mm;right:14mm;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e0e0e0;padding-top:4px}"
-  + ".footer-text{font-size:7px;color:#9a9a9a;letter-spacing:0.05em}.footer-page{font-size:7px;color:#08235b;font-weight:600;opacity:0.6}"
-  + ".study-box{border:1px solid #d6deea;border-radius:6px;background:#fafcff;padding:16px 18px;margin-bottom:20px}"
-  + ".study-sintesi{font-size:10.5px;color:#4a5568;margin-bottom:14px}.study-sintesi b{color:#08235b}"
-  + ".study-grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;column-gap:24px}"
-  + ".study-row{display:flex;align-items:center;gap:12px}"
-  + ".study-nome{flex:1;font-size:11px;font-weight:500;color:#1a1a1a;line-height:1.3}"
-  + ".study-nome.fatto{color:#08235b;font-weight:600}"
-  + ".study-ed{display:block;font-size:8.5px;color:#6b7689;font-weight:400}"
-  + ".diploma-box{border:1px solid #d6deea;border-radius:6px;background:#fafcff;padding:16px 18px;margin-bottom:20px}"
-  + ".dp-hint{font-size:9.5px;color:#8a97ab;font-style:italic;margin-bottom:14px}"
-  + ".diploma-row{display:flex;align-items:flex-end;gap:12px;margin-bottom:13px}"
-  + ".checkbox{width:16px;height:16px;border:1.5px solid #08235b;border-radius:2px;flex-shrink:0;opacity:0.55}"
-  + ".diploma-line{flex:1;height:1px;border-bottom:1px solid #c5cfdd;margin-bottom:2px}"
-  + ".note-box{border-top:1px solid #e8eef4;padding-top:10px}"
-  + ".note-titolo{font-size:9px;font-weight:700;color:#08235b;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px}"
-  + ".note-line{height:1px;border-bottom:1px solid #dde5ee;margin-bottom:16px}"
-  + ".page *{letter-spacing:0.01px}";
+// SCC_CSS_MM e sccAdattaTesti sono in area-titolari/cartellina.js: servono anche alla pagina del titolare
 
 function sccEsc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -11345,42 +11301,8 @@ function _sccAnelloPct(pct, size) {
 // Nella scheda cartellina non si taglia più nessun testo (deciso da Lorenzo 2026-12-11): va a capo,
 // e se un riquadro si riempie troppo il testo viene rimpicciolito in sccAdattaTesti.
 function _sccTaglia(t) { return String(t || ''); }
-
-// Fa stare tutto il testo nei riquadri "Obiettivo personale" e "Statistica di miglioramento":
-// 1) i due riquadri si allungano (alla pari) usando lo spazio libero in fondo alla pagina;
-// 2) se non basta, il testo si rimpicciolisce (fino al 75%);
-// 3) se ancora non basta, il grafico "Andamento" si accorcia per fare posto.
-function sccAdattaTesti(doc, win) {
-  function eccesso(boxes) { return boxes.reduce(function(m, b) { return Math.max(m, b.scrollHeight - b.clientHeight); }, 0); }
-  Array.prototype.forEach.call(doc.querySelectorAll('.page'), function(pagina) {
-    var boxes = Array.prototype.slice.call(pagina.querySelectorAll('.box-text'));
-    if (!boxes.length || eccesso(boxes) <= 1) return;
-    var h0 = boxes[0].offsetHeight;
-    function altezza(h) { boxes.forEach(function(b) { b.style.height = h + 'px'; }); }
-    // spazio libero tra l'ultimo contenuto e il piè di pagina
-    var piede = pagina.querySelector('.page-footer');
-    var fondo = 0;
-    Array.prototype.forEach.call(pagina.children, function(el) { if (el !== piede) fondo = Math.max(fondo, el.getBoundingClientRect().bottom); });
-    var libero = piede ? Math.max(0, piede.getBoundingClientRect().top - 14 - fondo) : 0;
-    altezza(h0 + Math.min(eccesso(boxes) + 2, libero));
-    if (eccesso(boxes) > 1) {
-      boxes.forEach(function(box) {
-        var els = [box].concat(Array.prototype.slice.call(box.querySelectorAll('*')));
-        var orig = els.map(function(el) { return parseFloat(win.getComputedStyle(el).fontSize) || 11; });
-        for (var f = 0.95; f >= 0.749 && box.scrollHeight > box.clientHeight + 1; f -= 0.05) {
-          els.forEach(function(el, i) { el.style.fontSize = (orig[i] * f).toFixed(2) + 'px'; });
-        }
-      });
-    }
-    var resto = eccesso(boxes);
-    var grafico = pagina.querySelector('.chart-medium');
-    if (resto > 1 && grafico) {
-      var g = Math.min(resto + 2, Math.max(0, grafico.offsetHeight - 130));
-      grafico.style.height = (grafico.offsetHeight - g) + 'px';
-      altezza(boxes[0].offsetHeight + g);
-    }
-  });
-}
+// punto delle migliaia nei numeri scritti a mano (14500 -> 14.500); gli anni dentro una frase restano come sono
+function _sccMigliaia(t) { return String(t || '').replace(/^\s*\d{4}\s*$|(^|[^\d.,])(\d{5,})(?![\d.,]*\d)/g, function(m) { return m.replace(/\d+/, function(n) { return n.replace(/\B(?=(\d{3})+$)/g, '.'); }); }); }
 
 // d = { nome, ruolo, azienda, fatturato: {anno:[12]}, stats: [stat], corsi: [{nome, fatto, edizione}] }
 function sccCostruisciPagine(d) {
@@ -11406,8 +11328,8 @@ function sccCostruisciPagine(d) {
   var boxOb = conObiettivi.length
     ? '<div class="box box-text" style="padding-top:20px"><span class="tag">Testo</span>' + conObiettivi.map(function(st) {
         return '<div class="testo-voce">' + (stats.length > 1 ? '<div class="testo-nome">' + sccEsc(_sccTaglia(st.nome || 'Statistica', 48)) + '</div>' : '')
-          + (st.obiettivoPersonale ? '<div class="testo-riga">' + sccEsc(_sccTaglia(st.obiettivoPersonale, conObiettivi.length > 1 ? 90 : 210)) + '</div>' : '')
-          + (st.obiettivoTitolare ? '<div class="testo-riga"><span class="k">Obiettivo del titolare: </span>' + sccEsc(_sccTaglia(st.obiettivoTitolare, conObiettivi.length > 1 ? 70 : 160)) + '</div>' : '')
+          + (st.obiettivoPersonale ? '<div class="testo-riga">' + sccEsc(_sccTaglia(_sccMigliaia(st.obiettivoPersonale), conObiettivi.length > 1 ? 90 : 210)) + '</div>' : '')
+          + (st.obiettivoTitolare ? '<div class="testo-riga"><span class="k">Obiettivo del titolare: </span>' + sccEsc(_sccTaglia(_sccMigliaia(st.obiettivoTitolare), conObiettivi.length > 1 ? 70 : 160)) + '</div>' : '')
           + '</div>';
       }).join('') + '</div>'
     : vuoto('box-text', 'Nessun obiettivo personale inserito<br>(portale, pagina Statistiche)');
@@ -11495,7 +11417,8 @@ function sccCostruisciPagine(d) {
     studio = '<div class="study-box"><div class="testo-ph">Nessun materiale di studio impostato nel portale (Home, elenco corsi).</div></div>';
   }
   var nDiploma = corsi.length > 14 ? 8 : 10;
-  var diploma = '<div class="diploma-box"><div class="dp-hint">Voci del diploma da spuntare durante l\'intervista</div>'
+  var puntiVeri = d.diploma && (d.diploma.punti || []).length ? d.diploma.punti : null; // solo per la pagina del titolare: punti veri con la spunta
+  var diploma = puntiVeri ? '<div class="diploma-box veri">' + puntiVeri.map(function(x) { return '<div class="diploma-row"><div class="checkbox' + (x.fatto ? ' si' : '') + '"></div><div class="diploma-testo">' + sccEsc(x.testo) + '</div></div>'; }).join('') + '</div>' : '<div class="diploma-box"><div class="dp-hint">Voci del diploma da spuntare durante l\'intervista</div>'
     + new Array(nDiploma + 1).join('<div class="diploma-row"><div class="checkbox"></div><div class="diploma-line"></div></div>') + '</div>';
 
   var p2 = '<div class="page">'
@@ -11504,7 +11427,7 @@ function sccCostruisciPagine(d) {
     + '<div class="header-right">' + badge + '</div></div>'
     + '<div class="section"><div class="section-title"><span class="accent-dot"></span>Piano di studio per diploma</div>' + studio + '</div>'
     + '<div class="section"><div class="section-title"><span class="accent-dot"></span>Punti diploma</div>' + diploma + '</div>'
-    + '<div class="note-box"><div class="note-titolo">Note</div><div class="note-line"></div><div class="note-line"></div></div>'
+    + (puntiVeri ? '' : '<div class="note-box"><div class="note-titolo">Note</div><div class="note-line"></div><div class="note-line"></div></div>')
     + footer(2) + '</div>';
 
   return { css: SCC_CSS_MM, pagine: [p1, p2] };
@@ -11664,6 +11587,15 @@ function generaSchedaCartellina(nome, cognome, azienda, consulente) {
 })();
 </script>
 <!-- ===== FINE BARRA SCORREVOLE ===== -->
+<!-- Area titolari: scheda riservata per ogni azienda (2026-12-30) -->
+<script src="area-titolari/iprofile.js"></script>
+<script src="area-titolari/manuali.js"></script>
+<script src="area-titolari/cartellina.js"></script>
+<script src="area-titolari/vista.js"></script>
+<script src="area-titolari/leggi-iprofile.js"></script>
+<script src="area-titolari/startup.js"></script>
+<script src="area-titolari/gestione.js"></script>
+
 <!-- ===== MODULO COMUNE AB / MBS MANAGER / MBS EMILIA (2026-12-29): ESPERIENZA (menu, home, registro compatto, accoglienza, ricerca, tema) ===== -->
 <!-- Sorgente unica: PORTALI/OSM COMUNE/esperienza-business-school.html. Si modifica lì e si riporta nei tre portali con aggiorna-esperienza.js -->
 <style>
@@ -11996,7 +11928,7 @@ function generaSchedaCartellina(nome, cognome, azienda, consulente) {
     accoglienza: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 3 1M15 19l2.5 2.5L22 17', firme: 'M3 20h18M5 16l1-4L16 2l4 4L10 16z', disposizioni: 'M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z',
     fogliettini: 'M5 3h14v12l-6 6H5zM13 21v-6h6M9 8h6M9 12h3', speaker: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8', inventario: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',
     report: 'M6 2h9l4 4v16H6zM15 2v4h4M9 12h7M9 16h7', debriefing: 'M4 4h16v12H9l-5 4zM8 8h8M8 12h5', manuali: 'M4 5a3 3 0 0 1 3-3h13v17H7a3 3 0 0 0-3 3zM4 22a3 3 0 0 0 3 0h13v-3',
-    statistiche: 'M4 20V10M10 20V4M16 20v-7M22 20H2', storico: 'M3 17l6-6 4 4 8-9M15 6h6v6', fatturazione: 'M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6', admin: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3',
+    startup: 'M5 21V3h13l-3 5 3 5H5', titolari: 'M6 11h12v10H6zM9 11V7a3 3 0 0 1 6 0v4M12 15v2', statistiche: 'M4 20V10M10 20V4M16 20v-7M22 20H2', storico: 'M3 17l6-6 4 4 8-9M15 6h6v6', fatturazione: 'M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6', admin: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3',
     cerca: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M16 16l5 5', giu: 'M5 9l7 7 7-7', chiudi: 'M6 6l12 12M18 6L6 18', su: 'M5 15l7-7 7 7', menu: 'M4 7h16M4 12h16M4 17h16',
     stampa: 'M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z', scarica: 'M12 3v12M7 11l5 5 5-5M4 20h16', cestino: 'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7', matita: 'M4 20l1-5L16 4l4 4L9 19z', scambia: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4', aggiorna: 'M20 11a8 8 0 0 0-14-4L3 10M3 4v6h6M4 13a8 8 0 0 0 14 4l3-3M21 20v-6h-6', ribalta: 'M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4', azienda: 'M4 21V4h10v17M14 9h6v12M2 21h20M7 8h4M7 12h4M7 16h4', calendario: 'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5', destra: 'M9 5l7 7-7 7', diploma: 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6', apri: 'M7 17L17 7M9 7h8v8',
     utente: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0', sole: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', luna: 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z'
@@ -12083,9 +12015,9 @@ function generaSchedaCartellina(nome, cognome, azienda, consulente) {
 
   /* ---------- Menu a gruppi ---------- */
   var nav = document.querySelector('nav.navbar'), gruppi = el('div', 'ux-gruppi'), elGruppi = [], selEd, menuUtente;
-  var GRUPPI = [['Clienti', ['clienti', 'iscritti', 'sportello', 'organigramma']], ['Giornata in aula', ['accoglienza', 'firme', 'disposizioni', 'fogliettini', 'speaker', 'inventario']],
-                ["Dopo l'edizione", ['report', 'debriefing', 'manuali']], ['Numeri', ['statistiche', 'storico', 'fatturazione']]];
-  var NOMI = { clienti: 'Gestione clienti', iscritti: 'Registro iscritti', firme: 'Lista firme', disposizioni: 'Banchi e assegnazione', report: 'Report programmazione', speaker: 'Speaker e sportelli', sportello: 'Sportello di recupero' };
+  var GRUPPI = [['Clienti', ['clienti', 'iscritti', 'startup', 'sportello', 'organigramma']], ['Giornata in aula', ['accoglienza', 'firme', 'disposizioni', 'fogliettini', 'speaker', 'inventario']],
+                ["Dopo l'edizione", ['report', 'debriefing', 'manuali']], ['Numeri', ['statistiche', 'storico', 'titolari', 'fatturazione']]];
+  var NOMI = { clienti: 'Gestione clienti', iscritti: 'Registro iscritti', firme: 'Lista firme', disposizioni: 'Banchi e assegnazione', report: 'Report programmazione', speaker: 'Speaker e sportelli', sportello: 'Sportello di recupero', titolari: 'Area titolari' };
 
   function chiudiMenu() { document.querySelectorAll('.ux-gruppo.aperto').forEach(function (g) { g.classList.remove('aperto'); g.querySelector('.ux-voce,.ux-tondo').setAttribute('aria-expanded', 'false'); }); gruppi.classList.remove('aperto'); if (hamb) hamb.setAttribute('aria-expanded', 'false'); }
   function creaTendina(contenitore, apri, tendina) {
