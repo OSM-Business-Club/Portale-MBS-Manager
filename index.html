@@ -11847,6 +11847,8 @@ function generaSchedaCartellina(nome, cognome, azienda, consulente) {
   .ux-ric-box input { height: 58px; padding: 0 20px; border: 0; border-bottom: 1px solid var(--ux-riga); background: transparent; color: var(--testo-chiaro); font: inherit; font-size: 1.05rem; outline: none !important; }
   .ux-ric-lista { overflow-y: auto; padding: 6px; }
   .ux-ric-lista button { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 12px; padding: 8px 14px; border: 0; border-radius: 9px; background: transparent; color: var(--testo-chiaro); font: inherit; font-size: 0.93rem; text-align: left; cursor: pointer; }
+  @media screen { :where(.ux-ico) { width: 1.2em; height: 1.2em; } }
+  .ux-ric-lista .ux-ico { width: 19px; height: 19px; flex-shrink: 0; color: var(--ux-acc-t, var(--ux-acc)); }
   .ux-ric-lista button.scelto, .ux-ric-lista button:hover { background: var(--ux-tenue); }
   .ux-ric-lista button.scelto { box-shadow: inset 2px 0 0 var(--ux-acc); }
   .ux-ric-lista small { margin-left: auto; color: var(--testo-muted); text-align: right; }
