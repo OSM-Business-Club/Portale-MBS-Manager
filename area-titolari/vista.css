@@ -101,3 +101,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--fuc2);font-weight:600
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.leggio .libro.vera,.scaffale .libro.vera{padding:0}.scaffale .nome-m{font-size:.72rem;overflow-wrap:break-word}.presenze{gap:8px}.presenze li{min-width:0;padding:8px 11px;font-size:.86rem}}
 .link-entra{display:flex;gap:24px;margin:0}.link-entra a{color:var(--blu);min-height:44px;display:inline-flex;align-items:center}
+
+/* manuali come libri veri: taglio delle pagine e ombra (solo a schermo; in stampa resta la copertina piatta) */
+@media screen{.libro.vera{--d:12px;overflow:visible;background:none;transform-style:preserve-3d;transform:perspective(900px) rotateY(-24deg)!important;box-shadow:6px 12px 16px #05184238;margin-right:6%}.libro.vera img{border-radius:2px 3px 3px 2px;transform:translateZ(calc(var(--d)/2))}
+.libro.vera:after{content:"";position:absolute;top:1.4%;bottom:1.4%;right:calc(var(--d)/-2 + 1px);width:var(--d);transform:rotateY(90deg);background:repeating-linear-gradient(90deg,#fff 0 1px,#d9dce6 1px 2px)}
+.libro.vera:before{transform:translateZ(calc(var(--d)/2 + .3px))}:is(.rif,.voce,.tendina) .libro.vera{--d:9px;box-shadow:3px 5px 8px #05184238}}
