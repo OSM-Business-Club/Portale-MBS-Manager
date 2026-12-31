@@ -32,10 +32,13 @@
   // I test stanno in un documento separato, leggibile solo dal titolare dell'azienda e da chi è autorizzato
   // Con più soci il test di ognuno è in un documento suo, che le regole fanno leggere solo alla sua email
   async function leggiMio(id, email) { try { var s = await db.collection('mbsm-titolari-test').doc(id).collection('soci').doc(email).get(); return s.exists ? JSON.parse(s.data().dati) : null; } catch (e) { if (e.code === 'permission-denied') return null; throw e; } }
-  function unisci(dati, test, mio) { var t = test ? JSON.parse(test) : {}; (dati.persone || []).forEach(function (p) { if (t[p.id]) { p.progetto = p.progetto || {}; p.progetto.test = t[p.id]; if (mio && t[p.id].confronto) t[p.id].titolare = mio; } }); return dati; }
-  async function leggiTest(id) { try { var s = await db.collection('mbsm-titolari-test').doc(id).get(); return s.exists ? s.data().dati : ''; } catch (e) { if (e.code === 'permission-denied') return ''; throw e; } }
+  function testDi(d) { var t = d && d.dati ? JSON.parse(d.dati) : {}; Object.keys((d || {}).persone || {}).forEach(function (k) { var c = decodeURIComponent(k.slice(2)); if (d.persone[k]) t[c] = JSON.parse(d.persone[k]); else delete t[c]; }); return t; } // un campo per manager; "dati" è il formato di prima
+  function unisci(dati, test, mio) { var t = testDi(test); (dati.persone || []).forEach(function (p) { if (t[p.id]) { p.progetto = p.progetto || {}; p.progetto.test = t[p.id]; if (mio && t[p.id].confronto) t[p.id].titolare = mio; } }); return dati; }
+  async function leggiTest(id) { try { var s = await db.collection('mbsm-titolari-test').doc(id).get(); return s.exists ? s.data() : null; } catch (e) { if (e.code === 'permission-denied') return null; throw e; } }
   async function apri(utente) {
     var email = (utente.email || '').toLowerCase(), schede = [];
+    // Consulente: lavora sui suoi clienti dentro il portale, che per lui carica solo quelli
+    if (utente.emailVerified) { try { await utente.getIdToken(true); var co = await db.collection('mbsm-consulenti').doc(email).get(); if (co.exists) { location.href = '../index.html?consulente'; return new Promise(function () {}); } } catch (e) { if (e.code !== 'permission-denied') return fuori('Connessione assente. Riprova tra poco.'); } }
     var info = {}, aziende = null, attivo = true, nome = '';
     try { // staff: solo chi è abilitato al portale può leggerne i dati, e vede TUTTE le aziende, anche quelle non pubblicate
       var portale = await db.collection('portali').doc('mbs-manager').get(); aziende = {};
@@ -45,7 +48,7 @@
       try { var ac = (await db.collection('portali').doc('mbs-manager-auth').get()).data() || {}, io = [ac.admin].concat(ac.users || []).find(function (u) { return u && (u.email || '').toLowerCase() === email; }); nome = (io && io.nome) || ''; } catch (e) { nome = ''; }
       try {
         var tutte = await db.collection('mbsm-titolari').get(); tutte.forEach(function (d) { schede.push({ id: d.id, d: d.data() }); });
-        try { var tt = await db.collection('mbsm-titolari-test').get(), per = {}; tt.forEach(function (d) { per[d.id] = d.data().dati; }); schede.forEach(function (s) { s.t = per[s.id]; }); } catch (e) { if (e.code !== 'permission-denied') throw e; }
+        try { var tt = await db.collection('mbsm-titolari-test').get(), per = {}; tt.forEach(function (d) { per[d.id] = d.data(); }); schede.forEach(function (s) { s.t = per[s.id]; }); } catch (e) { if (e.code !== 'permission-denied') throw e; }
       } catch (e) { if (e.code !== 'permission-denied') return fuori('Connessione assente. Riprova tra poco.'); attivo = false; }
       Object.keys(aziende).forEach(function (id) { if (!schede.some(function (s) { return s.id === id && s.d.dati; })) schede.push({ id: id, nome: aziende[id] }); });
       if (!schede.length) return fuori('Nel portale non ci sono ancora aziende.');

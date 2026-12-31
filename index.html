@@ -8520,6 +8520,7 @@ async function saveAdminAccount() {
 
 // ===== INIT — DOMContentLoaded =====
 window.addEventListener('DOMContentLoaded', async function() {
+  if (/[?&]consulente\b/.test(location.search)) return; // il consulente ha un avvio suo: area-titolari/consulenti.js
   // Carica gli account da Firestore (sostituisce initAuth con localStorage)
   accessoOsmAggiungiLinkReset('login-email', document.querySelector('#view-login button[onclick*="doLogin"]'));
 
@@ -11588,13 +11589,15 @@ function generaSchedaCartellina(nome, cognome, azienda, consulente) {
 </script>
 <!-- ===== FINE BARRA SCORREVOLE ===== -->
 <!-- Area titolari: scheda riservata per ogni azienda (2026-12-30) -->
-<script src="area-titolari/iprofile.js"></script>
-<script src="area-titolari/manuali.js"></script>
-<script src="area-titolari/cartellina.js"></script>
-<script src="area-titolari/vista.js"></script>
-<script src="area-titolari/leggi-iprofile.js"></script>
-<script src="area-titolari/startup.js"></script>
-<script src="area-titolari/gestione.js"></script>
+<script src="area-titolari/iprofile.js?v=20261231b"></script>
+<script src="area-titolari/manuali.js?v=20261231b"></script>
+<script src="area-titolari/cartellina.js?v=20261231b"></script>
+<script src="area-titolari/confronto.js?v=20261231b"></script>
+<script src="area-titolari/vista.js?v=20261231b"></script>
+<script src="area-titolari/leggi-iprofile.js?v=20261231b"></script>
+<script src="area-titolari/startup.js?v=20261231b"></script>
+<script src="area-titolari/gestione.js?v=20261231b"></script>
+<script src="area-titolari/consulenti.js?v=20261231b"></script>
 
 <!-- ===== MODULO COMUNE AB / MBS MANAGER / MBS EMILIA (2026-12-29): ESPERIENZA (menu, home, registro compatto, accoglienza, ricerca, tema) ===== -->
 <!-- Sorgente unica: PORTALI/OSM COMUNE/esperienza-business-school.html. Si modifica lì e si riporta nei tre portali con aggiorna-esperienza.js -->

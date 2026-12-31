@@ -117,12 +117,12 @@ var AreaTitolari = (function () {
   // Ogni titolare riceve solo il proprio test (t.titolare). t.titolari esiste solo per lo staff, che sceglie di quale socio guardare la vista
   function titolariDi(t) { return t.titolari && t.titolari.length ? t.titolari : (t.titolare ? [t.titolare] : []); }
   function nomeTit(o, i, l) { return o.nome || (l.length > 1 ? 'Socio ' + (i + 1) : 'Titolare'); }
-  function affiancaCon(t, i, lei) { var l = titolariDi(t); return IPROFILE.affianca(l[i], { v: t.v, att: t.att, profilo: t.profilo, tratti: t.tratti }, nomeTit(l[i], i, l), lei); }
+  function affiancaCon(el, t, i, lei) { var l = titolariDi(t); ConfrontoMM.mostra(el, Object.assign({}, l[i], { nome: nomeTit(l[i], i, l) }), { nome: lei, v: t.v, att: t.att, data: t.data, profilo: t.profilo, tratti: t.tratti }, true); }
   function confronto(t, lei) {
     var l = titolariDi(t); if (!l.length) return '';
     return '<div class="confronto" data-con="0"><h3>' + 'Il tuo test e quello di ' + esc(lei) + '</h3>'
       + (l.length > 1 ? '<div class="con-chi"><span>Solo per lo staff: guarda come lo vede</span><div class="filtri" role="group" aria-label="Scegli il socio">' + l.map(function (o, i) { return '<button type="button" data-tit="' + i + '" aria-pressed="' + !i + '">' + esc(nomeTit(o, i, l)) + '</button>'; }).join('') + '</div></div>' : '')
-      + '<div class="con-esito">' + affiancaCon(t, 0, lei) + '</div></div>';
+      + '<div class="con-esito"></div></div>';
   }
   function profilo(t, lei) {
     var nomi = function (l) { return '<ul>' + l.map(function (k) { var x = IPROFILE.tratto(k); return '<li><b>' + x.nome + '</b>' + x.dice + '</li>'; }).join('') + '</ul>'; };
@@ -250,10 +250,10 @@ var AreaTitolari = (function () {
       graf.push({ et: CORTI, serie: se, tipo: 'euro', descr: (k === 'utili' ? 'Utili' : 'Fatturato') + ' mensili per anno' });
     });
     el.innerHTML = h + '</div>';
-    var fai = function () { el.querySelectorAll('.graf').forEach(function (b) { grafico(b, graf[+b.dataset.g]); }); el.querySelectorAll('.ipg').forEach(function (b) { var x = p.progetto.test, c = b.closest('.confronto'); IPROFILE.grafico(b, x.v, c ? titolariDi(x)[+c.dataset.con].v : null); }); };
+    var fai = function () { el.querySelectorAll('.graf').forEach(function (b) { grafico(b, graf[+b.dataset.g]); }); el.querySelectorAll('.ipg').forEach(function (b) { if (!b.closest('.confronto')) IPROFILE.grafico(b, p.progetto.test.v); }); el.querySelectorAll('.con-esito').forEach(function (b) { if (b._ridisegna) b._ridisegna(); else affiancaCon(b, p.progetto.test, 0, p.primo || p.nome); }); };
     el.querySelectorAll('[data-tit]').forEach(function (b) { b.addEventListener('click', function () {
       var c = b.closest('.confronto'), x = p.progetto.test, i = +b.dataset.tit; c.dataset.con = i; c.querySelectorAll('[data-tit]').forEach(function (z) { z.setAttribute('aria-pressed', z === b); });
-      c.querySelector('.con-esito').innerHTML = affiancaCon(x, i, p.primo || p.nome); c.querySelector('[data-mo]').classList.add('vai'); IPROFILE.grafico(c.querySelector('.ipg'), x.v, titolariDi(x)[i].v);
+      affiancaCon(c.querySelector('.con-esito'), x, i, p.primo || p.nome); c.querySelectorAll('[data-mo]').forEach(function (z) { z.classList.add('vai'); });
     }); });
     var cart = el.querySelector('.cart-pagine'); if (cart) { CartellinaMM.mostra(cart, p.cartellina); var fai0 = fai; fai = function () { fai0(); if (cart._misura) cart._misura(); };
       el.querySelector('#cart-stampa').onclick = function () { var t = document.title, r = document.documentElement; r.classList.add('solo-cartellina'); document.title = 'Scheda cartellina ' + p.nome; addEventListener('afterprint', function () { r.classList.remove('solo-cartellina'); document.title = t; }, { once: true }); print(); }; }
