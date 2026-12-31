@@ -89,10 +89,14 @@
 
   /* ---- I-Profile, obiettivi e programma ----
      Nel portale (tutto lo staff): state.iprofile[idAzienda].manager[chiave] = { obiettivi, programma, mostra }
-     Riservati a Lorenzo e ai Project Manager scelti: mbsm-iprofile/{idAzienda} = { titolare:{nome,data,v}, manager:{ chiave:{data,profilo,tratti,v,consenso} } }
-     Copia per il titolare: mbsm-titolari-test/{idAzienda}. Chi può vederli: mbsm-iprofile-accessi/elenco, modificabile solo da Lorenzo.
+     Riservati a Lorenzo e ai Project Manager scelti: mbsm-iprofile/{idAzienda} = { titolare:{nome,data,v}, soci:{ id:{nome,data,v,accesso,ord} }, manager:{ chiave:{data,profilo,tratti,v,consenso} } }
+     Copia per il titolare: mbsm-titolari-test/{idAzienda}. Con più soci lì ci sono solo i manager: il test di ogni socio sta in
+     mbsm-titolari-test/{idAzienda}/soci/{email} e lo legge solo lui. Mai mettere il test di un socio nel documento comune. Chi può vederli: mbsm-iprofile-accessi/elenco, modificabile solo da Lorenzo.
      Mai salvare punteggi in state o in mbsm-titolari: li leggerebbero tutti gli abilitati ai portali OSM. */
   var chi = '', SUPER = 'l.gorgo@osmpartnerbologna.it', vede = false, test = {}, testPub = null, ammessi = {}, avvisoTest = '';
+  // Più soci: il primo resta in "titolare", gli altri in "soci". soc = scheda aperta, con = test scelto per il confronto ('' = il primo)
+  var avvisoSoci = '', accessiOk = false; // accessiOk: finché l'elenco degli accessi non è caricato non si pubblica nessun test dei titolari
+  var sociPub = {}, regoleSoci = false, soc = '', con = '', SOCIO = '@socio:';
   var foto = {}; // immagini dei grafici caricati: restano solo in questa finestra, mai salvate
   var RISERVATI = ['v', 'data', 'att', 'profilo', 'tratti', 'consenso'];
   function superAdmin() { return (sess().email || '').toLowerCase() === SUPER; }
@@ -100,14 +104,25 @@
     var a = ((state.iprofile || {})[id] || {}).manager || {}, t = id === scelta ? test : {}, b = t.manager || {}, m = {};
     Object.keys(a).concat(Object.keys(b)).forEach(function (k) { m[k] = Object.assign({}, a[k], b[k]); }); return { titolare: t.titolare || {}, manager: m };
   }
+  function soci(id) { var s = (id === scelta && test.soci) || {}; return [Object.assign({}, ip(id).titolare, { id: '' })].concat(Object.keys(s).map(function (k) { return Object.assign({}, s[k], { id: k }); }).sort(function (a, b) { return (a.ord || 0) - (b.ord || 0); })); }
+  function nomeSocio(o, i) { return (o.nome || '').trim() || (i ? 'Socio ' + (i + 1) : 'Titolare'); }
+  function socioAperto(id) { var l = soci(id); return l.find(function (o) { return o.id === soc; }) || l[0]; }
+  function socioConfronto(id) { var l = soci(id), c = l.filter(IPROFILE.completo); return c.find(function (o) { return o.id === con; }) || c[0] || l[0]; }
+  // Più soci o più accessi: ognuno riceve solo il proprio test, collegato alla sua email. Un solo titolare con un solo accesso: niente da collegare
+  function separati(id) { var l = soci(id); return !accessiOk || l.length > 1 || accessi.length > 1 || (!!l[0].accesso && !haAccesso(l[0].accesso)); }
+  function haAccesso(e) { return !!e && accessi.some(function (a) { return a.email === e; }); }
+  function sociVisibili(id) { var sep = separati(id); return soci(id).filter(function (o) { return IPROFILE.completo(o) && (!sep || haAccesso(o.accesso)); }); }
+  function chiaveT() { return soc ? SOCIO + soc : ''; }
+  function chiaveFoto(di, id) { return di + '|' + id + '|' + (di === 't' ? soc : chi); }
   function scriviTest(id, k, dati) {
     if (!vede) return; var d = {};
     if (!k) { d.titolare = dati; test.titolare = Object.assign({}, test.titolare, dati); }
+    else if (k.indexOf(SOCIO) === 0) { var s = k.slice(SOCIO.length); d.soci = {}; d.soci[s] = dati; if (!test.soci) test.soci = {}; test.soci[s] = Object.assign({}, test.soci[s], dati); }
     else { d.manager = {}; d.manager[k] = dati; if (!test.manager) test.manager = {}; test.manager[k] = Object.assign({}, test.manager[k], dati); }
     db.collection('mbsm-iprofile').doc(id).set(d, { merge: true }).catch(function (e) { toast('Test NON salvato. ' + spiega(e)); });
   }
-  function scrivi(id, k, dati) { // k vuoto = titolare
-    if (!k || Object.keys(dati).some(function (x) { return RISERVATI.indexOf(x) >= 0; })) return scriviTest(id, k, dati);
+  function scrivi(id, k, dati) { // k vuoto = primo titolare, @socio:id = altro socio
+    if (!k || k.indexOf(SOCIO) === 0 || Object.keys(dati).some(function (x) { return RISERVATI.indexOf(x) >= 0; })) return scriviTest(id, k, dati);
     if (!state.iprofile) state.iprofile = {}; if (!state.iprofile[id]) state.iprofile[id] = {}; var a = state.iprofile[id];
     if (!a.manager) a.manager = {}; a.manager[k] = Object.assign({}, a.manager[k], dati);
     save();
@@ -135,8 +150,9 @@
     if (vede && m.consenso && IPROFILE.completo(m)) { // solo il test del manager: quello del titolare serve qui per il programma
       var v = {}, c = IPROFILE.confronta(null, m); IPROFILE.TRATTI.concat(IPROFILE.INDICI).forEach(function (t) { if (IPROFILE.n(m.v[t.k]) !== null) v[t.k] = +m.v[t.k]; });
       r.test = { data: m.data || '', att: m.att || '', v: v, lettura: { forza: c.forza, aree: c.aree } };
-      var tt = x.titolare; // solo con la spunta: test del titolare affiancato a quello del manager
-      if (m.confronto && IPROFILE.completo(tt)) { var vt = {}; IPROFILE.TRATTI.concat(IPROFILE.INDICI).forEach(function (t) { if (IPROFILE.n(tt.v[t.k]) !== null) vt[t.k] = +tt.v[t.k]; }); r.test.titolare = { nome: tt.nome || '', att: tt.att || '', v: vt }; r.test.profilo = m.profilo || 'altro'; r.test.tratti = m.tratti || []; }
+      var tt = sociVisibili(id); // solo con la spunta: i test dei titolari, da affiancare uno per volta a quello del manager
+      if (m.confronto && (tt.length || separati(id))) { tt = tt.map(function (o) { var vt = {}; IPROFILE.TRATTI.concat(IPROFILE.INDICI).forEach(function (t) { if (IPROFILE.n(o.v[t.k]) !== null) vt[t.k] = +o.v[t.k]; }); var y = { nome: (o.nome || '').trim(), att: o.att || '', v: vt }; if (separati(id)) y.accesso = o.accesso; return y; }); if (separati(id)) { r.test.confronto = true; r.test.titolari = tt; } else r.test.titolare = tt[0]; // "titolari" non si pubblica mai così: vedi dividi()
+        r.test.profilo = m.profilo || 'altro'; r.test.tratti = m.tratti || []; }
     }
     return r.test || (r.obiettivi && (r.obiettivi.length || r.programma.length)) ? r : null;
   }
@@ -146,32 +162,39 @@
   function haTest(o) { var v = (o || {}).v || {}; return Object.keys(v).some(function (k) { return IPROFILE.n(v[k]) !== null; }); }
   // Toglie punteggi, indici, data e attendibilità. Restano nome, ruolo, obiettivi, programma e manuali
   function rimuoviTest(di, az, per) {
-    var t = di === 't', x = ip(az.id), o = t ? x.titolare : x.manager[chi] || {}, n = t ? o.nome || 'titolare' : (per.nome + ' ' + per.cognome).trim();
+    var t = di === 't', x = ip(az.id), o = t ? socioAperto(az.id) : x.manager[chi] || {}, n = t ? o.nome || 'titolare' : (per.nome + ' ' + per.cognome).trim();
     if (!confirm('Rimuovere il test di ' + n + (o.data ? ' del ' + o.data.split('-').reverse().join('/') : '') + '? I punteggi vengono cancellati e non si possono recuperare.' + (t ? '' : ' Restano ruolo, obiettivi, programma e manuali. Per il nuovo test andrà rimessa la spunta del consenso.'))) return;
     var v = {}; IPROFILE.TRATTI.concat(IPROFILE.INDICI).forEach(function (r) { v[r.k] = null; });
-    delete foto[di + '|' + az.id + '|' + (t ? '' : chi)]; scriviTest(az.id, t ? '' : chi, t ? { v: v, att: '', data: '' } : { v: v, att: '', data: '', consenso: false }); disegnaIP(az);
+    delete foto[chiaveFoto(di, az.id)]; scriviTest(az.id, t ? chiaveT() : chi, t ? { v: v, att: '', data: '' } : { v: v, att: '', data: '', consenso: false }); disegnaIP(az);
     var s = document.getElementById('tit-stato'); if (s) s.textContent = testoStato(az);
     toast(testPub ? 'Test rimosso. Premi Pubblica per aggiornare anche la pagina del titolare' : 'Test rimosso: puoi caricare quello nuovo');
   }
-  function carica(di, az) { var y = ip(az.id), pieno = haTest(di === 't' ? y.titolare : y.manager[chi]), f = foto[di + '|' + az.id + '|' + (di === 't' ? '' : chi)]; return '<div class="tit-riga" style="margin:10px 0 14px"><button type="button" class="btn btn-primary" data-carica="' + di + '">Carica I-Profile (PDF)</button><input type="file" accept="application/pdf,.pdf" data-file="' + di + '" hidden>' + (pieno ? '<button type="button" class="btn btn-outline" data-rimuovi="' + di + '">Rimuovi test</button>' : '') + '</div>' + (f ? '<details class="ip-foto" open><summary>Controlla i valori con il grafico caricato</summary><img alt="Grafico I-Profile caricato" src="' + f + '"></details>' : ''); }
+  function eliminaSocio(az) {
+    var l = soci(az.id), o = socioAperto(az.id), i = l.findIndex(function (s) { return s.id === o.id; }), k = o.id; if (!k) return;
+    if (!confirm('Eliminare ' + nomeSocio(o, i) + ' dai titolari di questa azienda?' + (haTest(o) ? ' Il suo test viene cancellato e non si può recuperare.' : ''))) return;
+    var d = { soci: {} }; d.soci[k] = firebase.firestore.FieldValue.delete(); delete test.soci[k]; delete foto[chiaveFoto('t', az.id)]; soc = ''; if (con === k) con = '';
+    db.collection('mbsm-iprofile').doc(az.id).set(d, { merge: true }).catch(function (e) { toast('Socio NON eliminato. ' + spiega(e)); }); disegnaIP(az);
+    var s = document.getElementById('tit-stato'); if (s) s.textContent = testoStato(az); toast(testPub ? 'Socio eliminato. Premi Pubblica per aggiornare anche l\'Area clienti' : 'Socio eliminato');
+  }
+  function carica(di, az) { var y = ip(az.id), pieno = haTest(di === 't' ? socioAperto(az.id) : y.manager[chi]), f = foto[chiaveFoto(di, az.id)]; return '<div class="tit-riga" style="margin:10px 0 14px"><button type="button" class="btn btn-primary" data-carica="' + di + '">Carica I-Profile (PDF)</button><input type="file" accept="application/pdf,.pdf" data-file="' + di + '" hidden>' + (pieno ? '<button type="button" class="btn btn-outline" data-rimuovi="' + di + '">Rimuovi test</button>' : '') + '</div>' + (f ? '<details class="ip-foto" open><summary>Controlla i valori con il grafico caricato</summary><img alt="Grafico I-Profile caricato" src="' + f + '"></details>' : ''); }
   async function leggiPdf(file, di, az, per) {
-    var qui = chi, r = await LeggiIProfile.leggi(file); if (scelta !== az.id || chi !== qui) { toast('Hai cambiato persona durante la lettura: ricarica il PDF.'); return; }
-    var x = ip(az.id), ora = di === 't' ? x.titolare : x.manager[chi] || {}, parole = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z]+/).filter(Boolean).sort().join(' '); };
+    var qui = chi, quale = soc, r = await LeggiIProfile.leggi(file); if (scelta !== az.id || (di === 't' ? soc !== quale : chi !== qui)) { toast('Hai cambiato persona durante la lettura: ricarica il PDF.'); return; }
+    var x = ip(az.id), ora = di === 't' ? socioAperto(az.id) : x.manager[chi] || {}, parole = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z]+/).filter(Boolean).sort().join(' '); };
     var atteso = di === 't' ? ora.nome || '' : (per.nome + ' ' + per.cognome).trim();
     if (atteso && parole(atteso) !== parole(r.nome) && !confirm('Il test è di "' + (r.nome || 'nome non leggibile') + '", ma lo stai caricando per "' + atteso + '". Lo carico lo stesso?')) return;
     if (IPROFILE.completo(ora) && JSON.stringify(ora.v) !== JSON.stringify(r.v) && !confirm('C\'è già un test' + (ora.data ? ' del ' + ora.data.split('-').reverse().join('/') : '') + '. Vuoi sostituirlo con quello del ' + (r.data ? r.data.split('-').reverse().join('/') : 'PDF') + '?')) return;
     var v = {}; IPROFILE.TRATTI.concat(IPROFILE.INDICI).forEach(function (t) { v[t.k] = r.v[t.k] == null ? null : r.v[t.k]; });
     var d = { v: v, att: r.att, data: r.data }; if (di === 't' && r.nome) d.nome = r.nome;
     if (di === 'm' && !ora.profilo) { var q = /project|produzion/i.test(r.mansione) ? 'produzione' : /vendit|commercial/i.test(r.mansione) ? 'vendite' : /amministra/i.test(r.mansione) ? 'amministrazione' : ''; if (q) d.profilo = q; }
-    foto[di + '|' + az.id + '|' + (di === 't' ? '' : chi)] = r.tela.toDataURL(); scriviTest(az.id, di === 't' ? '' : chi, d); disegnaIP(az);
+    foto[chiaveFoto(di, az.id)] = r.tela.toDataURL(); scriviTest(az.id, di === 't' ? chiaveT() : chi, d); disegnaIP(az);
     var s = document.getElementById('tit-stato'); if (s) s.textContent = testoStato(az);
     toast(r.dubbi.length ? 'Test caricato, ma non ho letto: ' + r.dubbi.join(', ') + '. Inserisci questi valori a mano.' : 'Test caricato: controlla i valori con il grafico');
   }
   function lettura(id) {
-    var x = ip(id), m = x.manager[chi] || {}, h = '<ul class="ip-let">' + avvisoAtt('titolare', x.titolare.att) + avvisoAtt('manager', m.att), nomi = function (l) { return l.map(function (k) { return IPROFILE.tratto(k).nome; }).join(', '); };
+    var x = ip(id), tit = socioConfronto(id), m = x.manager[chi] || {}, h = '<ul class="ip-let">' + avvisoAtt('titolare', tit.att) + avvisoAtt('manager', m.att), nomi = function (l) { return l.map(function (k) { return IPROFILE.tratto(k).nome; }).join(', '); };
     if (!IPROFILE.completo(m)) return '<p style="margin-top:14px">Inserisci tutti e dieci i tratti del manager: qui compare la lettura dei due test insieme.</p>';
     IPROFILE.sotto(m).forEach(function (s) { h += '<li>' + IPROFILE.tratto(s.k).nome + ' è a ' + m.v[s.k] + ': ' + ((m.profilo || 'altro') === 'altro' ? 'sotto +30' : 'per questo ruolo serve almeno ' + s.min) + '.</li>'; });
-    var c = IPROFILE.confronta(x.titolare, m); h += '<li>Punti di forza: ' + nomi(c.forza) + '.</li><li>Aree su cui lavorare: ' + nomi(c.aree) + '.</li>';
+    var c = IPROFILE.confronta(tit, m); h += '<li>Punti di forza: ' + nomi(c.forza) + '.</li><li>Aree su cui lavorare: ' + nomi(c.aree) + '.</li>';
     if (c.insieme) { if (c.daTitolare.length) h += '<li>Il titolare è forte dove il manager deve crescere: ' + nomi(c.daTitolare) + '.</li>'; if (c.daManager.length) h += '<li>Il manager copre il titolare in: ' + nomi(c.daManager) + '.</li>'; if (c.insieme.length) h += '<li>Attenzione, area scoperta per entrambi: ' + nomi(c.insieme) + '.</li>'; }
     else h += '<li>Manca il test del titolare: il confronto non è ancora possibile.</li>';
     return h + '</ul>';
@@ -212,18 +235,20 @@
   }
   function disegnaIP(az) {
     var box = document.getElementById('tit-ip'); if (!box) return;
-    var pers = personeDi(az), x = ip(az.id), t = x.titolare; if (!pers.some(function (p) { return p.chiave === chi; })) chi = pers.length ? pers[0].chiave : '';
+    var pers = personeDi(az), x = ip(az.id), S = soci(az.id), t = socioAperto(az.id), piu = S.length > 1; soc = t.id; if (!pers.some(function (p) { return p.chiave === chi; })) chi = pers.length ? pers[0].chiave : '';
     disegnaDip(az);
     var m = x.manager[chi] || {}, per = pers.find(function (p) { return p.chiave === chi; }), prof = m.profilo || 'altro', nome = per ? (per.nome + ' ' + per.cognome).trim() : '';
     var opt = function (v, n, s) { return '<option value="' + esc(v) + '"' + (v === s ? ' selected' : '') + '>' + esc(n) + '</option>'; };
     var h = '<h3>I-Profile, obiettivi e programma</h3>' + (vede ? '<p>Carica il PDF del test: punteggi, indici, attendibilità e data si compilano da soli. Il PDF non viene salvato. Puoi anche correggere o scrivere i valori a mano, da -100 a +100. Li deve leggere chi è formato sull\'I-Profile.</p>'
-      + '<h4>Titolare</h4><p>Il suo test serve per costruire il programma. Compare nell\'Area clienti solo se scegli di mostrare il confronto.</p>' + carica('t', az) + '<div class="tit-riga"><label class="ip-c" style="flex:1 1 240px">Nome e cognome<input type="text" data-di="t" data-f="nome" value="' + esc(t.nome) + '"></label><label class="ip-c">Data del test<input type="date" data-di="t" data-f="data" value="' + esc(t.data) + '"></label>' + campoAtt('t', t.att) + '</div>' + caselle('t', t.v, true) : '<p>' + esc(avvisoTest) + '</p>');
+      + '<h4>' + (piu ? 'Titolari' : 'Titolare') + '</h4><p>' + (piu ? 'Ogni socio ha il suo test: scegli la persona e carica il suo PDF. Più sotto decidi con quale confrontare il manager. Nell\'Area clienti ogni socio entra con la sua email e vede il proprio test e quelli dei manager, mai quello degli altri soci.' : 'Il suo test serve per costruire il programma. Compare nell\'Area clienti solo se scegli di mostrare il confronto. Se l\'azienda ha più soci, aggiungili qui.') + '</p>'
+      + (piu ? '<div class="ip-pers" role="group" aria-label="Scegli il titolare">' + S.map(function (o, i) { var c = IPROFILE.completo(o); return '<button type="button" data-socio="' + esc(o.id) + '" aria-pressed="' + (o.id === soc) + '"><b>' + esc(nomeSocio(o, i)) + '</b><span' + (c ? ' class="si"' : '') + '>' + (c ? 'Test inserito' + (o.data ? ' (' + esc(o.data.split('-').reverse().join('/')) + ')' : '') : 'Test da inserire') + '</span></button>'; }).join('') + '</div>' : '')
+      + '<div class="tit-riga"><button type="button" class="btn btn-outline" id="ip-socio">Aggiungi socio</button>' + (soc ? '<button type="button" class="btn btn-ghost" id="ip-socio-via">Elimina socio</button>' : '') + '</div>' + carica('t', az) + '<div class="tit-riga"><label class="ip-c" style="flex:1 1 240px">Nome e cognome<input type="text" data-di="t" data-f="nome" value="' + esc(t.nome) + '"></label><label class="ip-c">Data del test<input type="date" data-di="t" data-f="data" value="' + esc(t.data) + '"></label>' + campoAtt('t', t.att) + '</div>' + caselle('t', t.v, true) + (separati(az.id) ? '<label class="ip-c" style="max-width:460px;margin-top:14px">Con quale email entra<select id="ip-acc"><option value="">Da collegare</option>' + accessi.filter(function (a) { return a.email === t.accesso || !S.some(function (o) { return o.accesso === a.email; }); }).map(function (a) { return opt(a.email, (a.nome ? a.nome + ', ' : '') + a.email, t.accesso); }).join('') + '</select></label><p style="margin-top:6px">' + (haAccesso(t.accesso) ? 'Solo chi entra con questa email vede questo test.' : 'Finché non colleghi la sua email, questo test resta solo nel portale. Se l\'email non c\'è, aggiungila più sotto in «Chi può entrare».') + '</p>' + (regoleSoci ? '' : '<p><strong>' + esc(avvisoSoci) + '</strong></p>') : '') : '<p>' + esc(avvisoTest) + '</p>');
     if (!per) h += '<p style="margin-top:16px">Collega almeno una persona a questa azienda per inserire il test del manager.</p>';
     else {
-      h += '<h4>Manager</h4>' + (pers.length > 1 ? (vede ? '<p>Ogni manager ha il suo test: scegli la persona e carica il suo PDF. Il confronto è sempre tra il titolare e il singolo manager, mai tra i manager.</p>' : '') + '<div class="ip-pers" role="group" aria-label="Scegli il manager">' + pers.map(function (p, i) { var y = x.manager[p.chiave] || {}, c = IPROFILE.completo(y); return '<button type="button" data-mgr="' + i + '" aria-pressed="' + (p.chiave === chi) + '"><b>' + esc((p.nome + ' ' + p.cognome).trim()) + '</b>' + (vede ? '<span' + (c ? ' class="si"' : '') + '>' + (c ? 'Test inserito' + (y.data ? ' (' + esc(y.data.split('-').reverse().join('/')) + ')' : '') : 'Test da inserire') + '</span>' : '') + '</button>'; }).join('') + '</div>' : '') + '<div class="tit-riga"><label class="ip-c" style="flex:1 1 200px' + (pers.length > 1 ? ';display:none' : '') + '">Persona<select id="ip-chi">' + pers.map(function (p) { return opt(p.chiave, (p.nome + ' ' + p.cognome).trim(), chi); }).join('') + '</select></label>' + (vede ? '<label class="ip-c" style="flex:1 1 240px">Ruolo<select id="ip-prof">' + Object.keys(IPROFILE.RUOLI).map(function (k) { return opt(k, IPROFILE.RUOLI[k].nome, prof); }).join('') + '</select></label><label class="ip-c">Data del test<input type="date" data-di="m" data-f="data" value="' + esc(m.data) + '"></label>' + campoAtt('m', m.att) : '') + '</div>';
+      h += '<h4>Manager</h4>' + (pers.length > 1 ? (vede ? '<p>Ogni manager ha il suo test: scegli la persona e carica il suo PDF. Il confronto è sempre tra un titolare e il singolo manager, mai tra i manager.</p>' : '') + '<div class="ip-pers" role="group" aria-label="Scegli il manager">' + pers.map(function (p, i) { var y = x.manager[p.chiave] || {}, c = IPROFILE.completo(y); return '<button type="button" data-mgr="' + i + '" aria-pressed="' + (p.chiave === chi) + '"><b>' + esc((p.nome + ' ' + p.cognome).trim()) + '</b>' + (vede ? '<span' + (c ? ' class="si"' : '') + '>' + (c ? 'Test inserito' + (y.data ? ' (' + esc(y.data.split('-').reverse().join('/')) + ')' : '') : 'Test da inserire') + '</span>' : '') + '</button>'; }).join('') + '</div>' : '') + '<div class="tit-riga"><label class="ip-c" style="flex:1 1 200px' + (pers.length > 1 ? ';display:none' : '') + '">Persona<select id="ip-chi">' + pers.map(function (p) { return opt(p.chiave, (p.nome + ' ' + p.cognome).trim(), chi); }).join('') + '</select></label>' + (vede ? '<label class="ip-c" style="flex:1 1 240px">Ruolo<select id="ip-prof">' + Object.keys(IPROFILE.RUOLI).map(function (k) { return opt(k, IPROFILE.RUOLI[k].nome, prof); }).join('') + '</select></label><label class="ip-c">Data del test<input type="date" data-di="m" data-f="data" value="' + esc(m.data) + '"></label>' + campoAtt('m', m.att) : '') + '</div>';
       if (vede) h += carica('m', az);
       if (vede && prof === 'altro') h += '<p style="margin-top:12px">Quali tratti sono necessari per le mansioni di questo ruolo?</p><div style="display:flex;flex-wrap:wrap;gap:0 20px">' + IPROFILE.TRATTI.map(function (r) { return '<label><input type="checkbox" data-tratto="' + r.k + '"' + ((m.tratti || []).indexOf(r.k) >= 0 ? ' checked' : '') + '>' + r.nome + '</label>'; }).join('') + '</div>';
-      if (vede) h += caselle('m', m.v, true) + '<div id="ip-conf"></div><div id="ip-let">' + lettura(az.id) + '</div><label style="margin-top:12px"><input type="checkbox" id="ip-cons"' + (m.consenso ? ' checked' : '') + '>' + esc(nome) + ' sa e accetta che il titolare veda il suo I-Profile</label><p>Senza questa spunta il titolare non vede il test. Con la spunta lo vede completo, come nel grafico originale, compresi gli indici e l\'attendibilità.</p><label><input type="checkbox" id="ip-confr"' + (m.confronto ? ' checked' : '') + '>Mostra al titolare anche il confronto con il suo test</label>';
+      if (vede) h += caselle('m', m.v, true) + '<div id="ip-conf"></div><div id="ip-let">' + lettura(az.id) + '</div><label style="margin-top:12px"><input type="checkbox" id="ip-cons"' + (m.consenso ? ' checked' : '') + '>' + esc(nome) + ' sa e accetta che il titolare veda il suo I-Profile</label><p>Senza questa spunta il titolare non vede il test. Con la spunta lo vede completo, come nel grafico originale, compresi gli indici e l\'attendibilità.</p><label><input type="checkbox" id="ip-confr"' + (m.confronto ? ' checked' : '') + '>' + (piu ? 'Mostra a ogni socio anche il confronto con il proprio test' : 'Mostra al titolare anche il confronto con il suo test') + '</label>';
       var reg = schedaPersona(per), gia = reg.manuali.concat(reg.altri).filter(function (c) { return c.pct >= 100 && !(m.altri || []).some(function (o) { return _normMM(o.nome || '') === _normMM(c.nome); }); }).map(function (c) { return c.nome; });
       h += '<h4>Manuali fatti da ' + esc(nome) + '</h4><p>' + (gia.length ? 'Già registrati nel portale: ' + esc(gia.join(', ')) + '.' : 'Nel portale non risultano ancora manuali terminati.') + ' Aggiungi qui gli altri, per esempio quelli fatti prima di MBS Manager o in un\'altra scuola: compaiono tra i terminati nella pagina del titolare.</p>'
         + (m.altri || []).map(function (o) { return '<div class="ip-riga ip-altri" data-lista="altri" data-id="' + esc(o.id) + '"><input type="text" list="ip-tutti" data-c="nome" maxlength="120" aria-label="Manuale fatto" placeholder="Manuale fatto" value="' + esc(o.nome) + '"><input type="month" data-c="mese" aria-label="Terminato nel mese di (facoltativo)" value="' + esc(o.mese) + '"><div><button class="btn btn-ghost" data-fai="via" aria-label="Elimina manuale fatto">×</button></div></div>'; }).join('')
@@ -247,10 +272,15 @@
       f.onchange = async function () { if (!f.files[0]) return; b.disabled = true; b.textContent = 'Lettura in corso'; try { await leggiPdf(f.files[0], b.dataset.carica, az, per); } catch (e) { toast(e.chiaro ? e.message : 'Non riesco a leggere questo PDF: inserisci i valori a mano.'); } b.disabled = false; b.textContent = 'Carica I-Profile (PDF)'; f.value = ''; };
     });
     var q = function (s) { return box.querySelector(s); }, stato = function () { var s = document.getElementById('tit-stato'); if (s) s.textContent = testoStato(az); };
-    var ora = function (di) { var y = ip(az.id); return di === 't' ? y.titolare : y.manager[chi] || {}; }, k = function (di) { return di === 't' ? '' : chi; };
-    box.querySelectorAll('[data-f]').forEach(function (i) { i.onchange = function () { var d = {}; d[i.dataset.f] = i.value; scrivi(az.id, k(i.dataset.di), d); rileggi(); }; });
+    var ora = function (di) { var y = ip(az.id); return di === 't' ? socioAperto(az.id) : y.manager[chi] || {}; }, k = function (di) { return di === 't' ? chiaveT() : chi; };
+    box.querySelectorAll('[data-f]').forEach(function (i) { i.onchange = function () { var d = {}; d[i.dataset.f] = i.value; scrivi(az.id, k(i.dataset.di), d); if (i.dataset.di === 't' && i.dataset.f === 'nome') { var L = soci(az.id), z = L.findIndex(function (o) { return o.id === soc; }), sc = box.querySelector('[data-socio][aria-pressed=true] b'); if (sc) sc.textContent = nomeSocio(L[z], z); } rileggi(); }; });
     var valore = function (i) { var v = i.value.trim(), num = IPROFILE.n(v), ok = !i.validity.badInput && (v === '' || (num >= -100 && num <= 100 && Math.round(num) === num)); i.classList.toggle('ip-no', !ok); i.setAttribute('aria-invalid', !ok); if (!ok) return false; var o = Object.assign({}, ora(i.dataset.di).v); o[i.dataset.v] = num; scrivi(az.id, k(i.dataset.di), { v: o }); return true; };
-    var confr = function () { var e = q('#ip-conf'), y = ip(az.id), mm = y.manager[chi] || {}; if (!e) return; if (!IPROFILE.completo(y.titolare) || !IPROFILE.completo(mm)) { e.innerHTML = '<p style="margin-top:14px">Il confronto compare quando ci sono sia il test del titolare sia quello del manager.</p>'; return; } e.innerHTML = '<h4>Titolare e manager a confronto</h4>' + IPROFILE.affianca(y.titolare, mm, y.titolare.nome || 'Titolare', nome); IPROFILE.grafico(e.querySelector('.ipg'), mm.v, y.titolare.v); }; confr();
+    var confr = function () { var e = q('#ip-conf'), y = ip(az.id), mm = y.manager[chi] || {}, tit = socioConfronto(az.id), tutti = soci(az.id), pronti = tutti.filter(IPROFILE.completo), nm = function (o) { return nomeSocio(o, tutti.findIndex(function (z) { return z.id === o.id; })); }; if (!e) return; if (!IPROFILE.completo(tit) || !IPROFILE.completo(mm)) { e.innerHTML = '<p style="margin-top:14px">Il confronto compare quando ci sono sia il test del titolare sia quello del manager.</p>'; return; } e.innerHTML = '<h4>Titolare e manager a confronto</h4>' + (pronti.length > 1 ? '<label class="ip-c" style="max-width:340px;margin-bottom:12px">Confronta ' + esc(nome) + ' con<select id="ip-con">' + pronti.map(function (o) { return opt(o.id, nm(o), tit.id); }).join('') + '</select></label>' : '') + IPROFILE.affianca(tit, mm, nm(tit), nome); IPROFILE.grafico(e.querySelector('.ipg'), mm.v, tit.v);
+      if (q('#ip-con')) q('#ip-con').onchange = function () { con = this.value; confr(); q('#ip-let').innerHTML = lettura(az.id); q('#ip-con').focus({ preventScroll: true }); }; }; confr();
+    box.querySelectorAll('[data-socio]').forEach(function (b) { b.onclick = function () { soc = b.dataset.socio; disegnaIP(az); var n = box.querySelector('[data-socio][aria-pressed=true]'); if (n) n.focus({ preventScroll: true }); }; });
+    if (q('#ip-socio')) q('#ip-socio').onclick = function () { var id = uid(); scriviTest(az.id, SOCIO + id, { nome: '', ord: Date.now() }); soc = id; disegnaIP(az); stato(); box.querySelector('[data-di=t][data-f=nome]').focus(); toast('Socio aggiunto: scrivi il nome o carica il suo PDF'); };
+    if (q('#ip-socio-via')) q('#ip-socio-via').onclick = function () { eliminaSocio(az); };
+    if (q('#ip-acc')) q('#ip-acc').onchange = function () { scriviTest(az.id, chiaveT(), { accesso: this.value }); disegnaIP(az); stato(); q('#ip-acc').focus({ preventScroll: true }); if (testPub) toast('Premi Pubblica per aggiornare anche l\'Area clienti'); };
     var rileggi = function () { confr(); if (q('#ip-let')) q('#ip-let').innerHTML = lettura(az.id); stato(); };
     box.querySelectorAll('[data-v]').forEach(function (i) {
       i.onchange = function () { if (!valore(i)) toast('Il punteggio va da -100 a +100, senza decimali: non è stato salvato'); rileggi(); };
@@ -268,7 +298,7 @@
     box.querySelectorAll('[data-mgr]').forEach(function (b) { b.onclick = function () { chi = pers[+b.dataset.mgr].chiave; disegnaIP(az); var n = document.querySelector('#tit-ip [data-mgr="' + b.dataset.mgr + '"]'); if (n) n.focus({ preventScroll: true }); }; });
     if (vede) q('#ip-prof').onchange = function () { sm({ profilo: this.value }, true); };
     box.querySelectorAll('[data-tratto]').forEach(function (i) { i.onchange = function () { sm({ tratti: Array.from(box.querySelectorAll('[data-tratto]:checked')).map(function (z) { return z.dataset.tratto; }) }); rileggi(); }; });
-    if (vede) q('#ip-confr').onchange = function () { sm({ confronto: this.checked }); if (this.checked && !IPROFILE.completo(ip(az.id).titolare)) toast('Carica anche il test del titolare: senza, il confronto non compare'); };
+    if (vede) q('#ip-confr').onchange = function () { sm({ confronto: this.checked }); if (this.checked && !sociVisibili(az.id).length) toast(soci(az.id).some(IPROFILE.completo) ? 'Collega l\'email di ogni socio: senza, non vede il confronto' : 'Carica anche il test del titolare: senza, il confronto non compare'); };
     if (vede) q('#ip-cons').onchange = function () { sm({ consenso: this.checked }); if (!this.checked && testPub) toast('Premi Pubblica per togliere il test anche dalla pagina del titolare'); }; q('#ip-mostra').onchange = function () { sm({ mostra: this.checked }); avanza(); };
     var agg = function (n, v) { var l = lista(n); l.push(Object.assign({ id: uid() }, v)); var d = {}; d[n] = l; sm(d, true); var u = box.querySelectorAll('[data-lista="' + n + '"]'); u[u.length - 1].querySelector('input').focus(); };
     q('#ip-altro').onclick = function () { agg('altri', { nome: '', mese: '' }); };
@@ -299,7 +329,7 @@
     });
     q('#ip-prop').onclick = function () {
       var y = ip(az.id), mm = y.manager[chi] || {}, fin = schedaPersona(per).manuali.filter(function (c) { return c.pct >= 100; }).map(function (c) { return c.nome; });
-      var l = IPROFILE.proponi(y.titolare, mm, _corsiCartellinaMM(), fin);
+      var l = IPROFILE.proponi(socioConfronto(az.id), mm, _corsiCartellinaMM(), fin);
       if (!l.length) { toast(IPROFILE.completo(mm) || (mm.obiettivi || []).some(function (o) { return o.area; }) ? 'Nessun manuale dell\'elenco corrisponde: aggiungi le voci a mano' : 'Inserisci prima il test del manager oppure un obiettivo con la sua area'); return; }
       if ((mm.programma || []).length && !confirm('C\'è già un programma. Vuoi sostituirlo con la nuova proposta?')) return;
       var pr = l.map(function (o) { return Object.assign({ id: uid() }, o); }), rg = schedaPersona(per); (mm.obiettivi || []).forEach(function (o) { pr = conRif(pr, o, rg).l; });
@@ -308,24 +338,26 @@
   }
 
   async function apri(id) {
-    scelta = id; pubblicata = null; testPub = null; test = {}; vede = false; avvisoTest = 'Caricamento dei test in corso.'; accessi = []; problema = ''; var g = ++giro; disegna(); if (!id) return;
+    scelta = id; soc = ''; con = ''; sociPub = {}; regoleSoci = false; avvisoSoci = ''; accessiOk = false; pubblicata = null; testPub = null; test = {}; vede = false; avvisoTest = 'Caricamento dei test in corso.'; accessi = []; problema = ''; var g = ++giro; disegna(); if (!id) return;
     try {
       var r = await Promise.all([db.collection('mbsm-titolari').doc(id).get(), db.collection('mbsm-titolari-accessi').where('aziende', 'array-contains', id).get()]);
-      if (g !== giro) return; pubblicata = r[0].exists ? r[0].data() : null; r[1].forEach(function (d) { accessi.push(Object.assign({}, d.data(), { email: d.id })); });
+      if (g !== giro) return; pubblicata = r[0].exists ? r[0].data() : null; r[1].forEach(function (d) { accessi.push(Object.assign({}, d.data(), { email: d.id })); }); accessiOk = true;
     } catch (e) { if (g !== giro) return; problema = spiega(e); }
     try {
       var y = await Promise.all([db.collection('mbsm-iprofile').doc(id).get(), db.collection('mbsm-titolari-test').doc(id).get()].concat(superAdmin() ? [db.collection('mbsm-iprofile-accessi').doc('elenco').get()] : []));
       if (g !== giro) return; test = y[0].exists ? y[0].data() : {}; testPub = y[1].exists ? y[1].data() : null; ammessi = y[2] && y[2].exists ? y[2].data().persone || {} : {}; vede = true;
     } catch (e) { if (g !== giro) return; avvisoTest = e.code !== 'permission-denied' ? 'I test non sono stati caricati: controlla la connessione e riapri l\'azienda.' : superAdmin() ? 'I test si attivano dopo aver inserito le nuove regole di accesso nel database.' : 'I punteggi degli I-Profile sono riservati. Per vederli chiedi a Lorenzo. Obiettivi e programma puoi compilarli.'; }
+    if (vede) try { var z = await db.collection('mbsm-titolari-test').doc(id).collection('soci').get(); if (g !== giro) return; z.forEach(function (d) { sociPub[d.id] = d.data().dati; }); regoleSoci = true; }
+    catch (e) { if (g !== giro) return; avvisoSoci = e.code === 'permission-denied' ? 'I soci vedranno il proprio test dopo aver inserito le nuove regole di accesso nel database.' : 'I test pubblicati dei soci non sono stati caricati: controlla la connessione e riapri l\'azienda.'; }
     disegna();
   }
   // Divide la scheda: i test vanno in un documento a parte, il resto in quello leggibile dallo staff
   function dividi(az) {
-    var d = prepara(az), t = {};
-    d.persone.forEach(function (p) { var g = p.progetto; if (!g) return; if (g.test) { t[p.id] = g.test; delete g.test; } if (!g.obiettivi && !g.programma) p.progetto = null; });
-    return { scheda: JSON.stringify(d), test: JSON.stringify(t) };
+    var d = prepara(az), t = {}, s = {};
+    d.persone.forEach(function (p) { var g = p.progetto; if (!g) return; if (g.test) { (g.test.titolari || []).forEach(function (o) { s[o.accesso] = JSON.stringify({ nome: o.nome, att: o.att, v: o.v }); }); delete g.test.titolari; t[p.id] = g.test; delete g.test; } if (!g.obiettivi && !g.programma) p.progetto = null; });
+    return { scheda: JSON.stringify(d), test: JSON.stringify(t), soci: s };
   }
-  function aggiornata(az) { var x = dividi(az); return pubblicata.dati === x.scheda && (!vede || (testPub ? testPub.dati : '{}') === x.test); }
+  function aggiornata(az) { var x = dividi(az); return pubblicata.dati === x.scheda && (!vede || ((testPub ? testPub.dati : '{}') === x.test && (!regoleSoci || JSON.stringify(Object.keys(sociPub).sort().map(function (k) { return [k, sociPub[k]]; })) === JSON.stringify(Object.keys(x.soci).sort().map(function (k) { return [k, x.soci[k]]; }))))); }
   function testoStato(az) {
     if (problema) return problema; if (!pubblicata) return 'Mai pubblicata: il titolare non vede ancora nulla.';
     return 'Pubblicata il ' + new Date(pubblicata.pubblicato).toLocaleString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + (pubblicata.da ? ' da ' + pubblicata.da : '') + '. ' + (aggiornata(az) ? 'È aggiornata.' : 'Ci sono novità non ancora pubblicate.');
@@ -347,7 +379,7 @@
         + (pers.length ? '<h4>Il team, in breve</h4><p>Due righe per persona: chi è, di che cosa si occupa, da quanto è in azienda. Le legge il titolare.</p>' + pers.map(function (p) { return '<label class="ip-c" style="margin-top:10px">' + esc((p.nome + ' ' + p.cognome).trim()) + '<textarea rows="2" maxlength="300" data-descr="' + esc(p.chiave) + '">' + esc(descrDi(az.id, p.chiave)) + '</textarea></label>'; }).join('') : '')
         + '<label for="tit-msg" style="margin-top:12px">Messaggio al titolare (facoltativo)</label><textarea id="tit-msg" rows="4" maxlength="1500">' + esc(o.messaggio || '') + '</textarea><p>Si salva da solo quando esci dalla casella. Le note del Debriefing e la fatturazione non compaiono mai.</p><button class="btn btn-outline" id="tit-msg-via" style="margin-top:10px"' + ((o.messaggio || '').trim() ? '' : ' hidden') + '>Cancella messaggio</button></div>'
         + '<div class="tit-box" id="tit-su"><h3>Start-Up</h3><p>Il primo passo per un nuovo manager. Date, iscritti e presenze si gestiscono nella pagina Start-Up.</p>' + (pers.length ? pers.map(function (p) { var x = StartUpMM.persona(p.chiave); return '<div class="su-riga"><strong>' + esc((p.nome + ' ' + p.cognome).trim()) + '</strong><select data-su="' + esc(p.chiave) + '" aria-label="Start-Up di ' + esc((p.nome + ' ' + p.cognome).trim()) + '">' + StartUpMM.opzioni(x.ed) + '</select><span>' + StartUpMM.stato(x) + '</span></div>'; }).join('') : '<p>Nessuna persona collegata a questa azienda.</p>') + '<button class="btn btn-outline" id="tit-su-apri" style="margin-top:12px">Apri la pagina Start-Up</button></div><div class="tit-box" id="tit-ip"></div><div class="tit-box" id="tit-dip"></div><div class="tit-box"><h3>Chi può entrare</h3>' + (accessi.length ? accessi.map(function (a) { return '<div class="tit-acc"><div><strong>' + esc(a.nome) + '</strong><br>' + esc(a.email) + '</div>' + (admin ? '<button class="btn btn-ghost" data-invia="' + esc(a.email) + '">Rimanda l\'email</button><button class="btn btn-danger" data-togli="' + esc(a.email) + '">Togli accesso</button>' : '') + '</div>'; }).join('') : '<p>Nessun titolare ha ancora un accesso.</p>')
-        + (admin ? '<form id="tit-nuovo" class="tit-riga" style="margin-top:16px"><input type="text" id="tit-nome" placeholder="Nome e cognome" aria-label="Nome e cognome del titolare" required style="flex:1 1 200px;width:auto"><input type="email" id="tit-email" placeholder="Email" aria-label="Email del titolare" required style="flex:1 1 220px;width:auto"><button class="btn btn-primary">Dai accesso</button></form><p style="margin-top:10px">Riceve un\'email per scegliere la password: tu non la vedi mai. Potrà vedere solo ' + esc(az.name) + '.</p>' : '<p style="margin-top:10px">Gli accessi li gestisce l\'amministratore.</p>') + '</div>';
+        + (admin ? '<form id="tit-nuovo" class="tit-riga" style="margin-top:16px"><input type="text" id="tit-nome" placeholder="Nome e cognome" aria-label="Nome e cognome del titolare" required style="flex:1 1 200px;width:auto"><input type="email" id="tit-email" placeholder="Email" aria-label="Email del titolare" required style="flex:1 1 220px;width:auto"><button class="btn btn-primary">Dai accesso</button></form><p style="margin-top:10px">Riceve un\'email per scegliere la password: tu non la vedi mai. Potrà vedere solo ' + esc(az.name) + '. Se ci sono più soci, dai un accesso a ognuno e collegalo al suo test.</p>' : '<p style="margin-top:10px">Gli accessi li gestisce l\'amministratore.</p>') + '</div>';
     } else h += '<a class="btn btn-outline" href="area-titolari/index.html">Apri l\'Area clienti</a></div><p class="tit-stato" style="margin-top:14px">Dopo la scelta trovi l\'anteprima, il pulsante Pubblica e gli accessi.</p>' + scaffaleMM();
     c.innerHTML = h;
     var q = function (i) { return document.getElementById(i); }, stato = function () { var s = q('tit-stato'); if (s) s.textContent = testoStato(az); };
@@ -384,7 +416,8 @@
     btn.disabled = true; var s = sess(), x = dividi(az), doc = { azienda: az.name, pubblicato: new Date().toISOString(), da: ((s.nome || '') + ' ' + (s.cognome || '')).trim(), dati: x.scheda }, dt = { pubblicato: doc.pubblicato, da: doc.da, dati: x.test };
     try { // chi non può vedere i test pubblica solo il resto: i test già pubblicati restano
       var lotto = db.batch(); lotto.set(db.collection('mbsm-titolari').doc(az.id), doc); if (vede) lotto.set(db.collection('mbsm-titolari-test').doc(az.id), dt);
-      await lotto.commit(); if (vede) testPub = dt; pubblicata = doc; problema = ''; toast('Pubblicata: ora il titolare vede i dati aggiornati'); }
+      if (vede && regoleSoci) { var cs = db.collection('mbsm-titolari-test').doc(az.id).collection('soci'); Object.keys(x.soci).forEach(function (k) { lotto.set(cs.doc(k), { pubblicato: doc.pubblicato, dati: x.soci[k] }); }); Object.keys(sociPub).forEach(function (k) { if (!x.soci[k]) lotto.delete(cs.doc(k)); }); }
+      await lotto.commit(); if (vede) testPub = dt; if (vede && regoleSoci) sociPub = x.soci; pubblicata = doc; problema = ''; toast(vede && !regoleSoci && Object.keys(x.soci).length ? 'Pubblicata, ma senza i test dei soci. ' + avvisoSoci : 'Pubblicata: ora il titolare vede i dati aggiornati'); }
     catch (e) { problema = 'NON pubblicata. ' + spiega(e); toast(problema); }
     disegna();
   }
@@ -401,10 +434,16 @@
     try {
       var el = await db.collection('accesso-osm').doc('elenco').get();
       if (el.exists && (el.data().utenti || {})[email]) { toast('Questa email è abilitata ai portali OSM interni e vede già tutto: per il titolare usa un\'altra email.'); btn.disabled = false; return; }
+      // Secondo accesso: prima tolgo dal documento comune il test del titolare, che altrimenti vedrebbe anche la nuova persona
+      if (accessi.some(function (a) { return a.email !== email; })) {
+        if (!vede) { toast('Per aggiungere un altro accesso a questa azienda serve chi può vedere gli I-Profile: chiedi a Lorenzo.'); btn.disabled = false; return; }
+        var tp = testPub ? JSON.parse(testPub.dati) : {}, tolto = false; Object.keys(tp).forEach(function (k) { if (tp[k].titolare) { delete tp[k].titolare; tolto = true; } });
+        if (tolto) { var nt = Object.assign({}, testPub, { dati: JSON.stringify(tp) }); await db.collection('mbsm-titolari-test').doc(az.id).set(nt); testPub = nt; }
+      }
       await db.collection('mbsm-titolari-accessi').doc(email).set({ nome: nome, aziende: firebase.firestore.FieldValue.arrayUnion(az.id), aggiornato: new Date().toISOString() }, { merge: true });
       // password casuale che nessuno conosce: il titolare sceglie la sua dall'email
       try { await _authSecondaria().createUserWithEmailAndPassword(email, Array.from(crypto.getRandomValues(new Uint32Array(6))).join('-') + 'Aa!'); await _authSecondaria().signOut(); } catch (e) { if (e.code !== 'auth/email-already-in-use') throw e; }
-      await invia(email); toast('Accesso creato: ' + email + ' riceve l\'email per scegliere la password');
+      await invia(email); toast('Accesso creato: ' + email + ' riceve l\'email per scegliere la password' + (accessi.length && !haAccesso(email) ? '. Ora collega ogni titolare alla sua email e premi Pubblica' : ''));
     } catch (e) { toast(e.code === 'permission-denied' ? spiega(e) : 'Accesso non completato: ' + messaggioErroreAccesso(e)); }
     await apri(az.id);
   }

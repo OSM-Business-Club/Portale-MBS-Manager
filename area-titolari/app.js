@@ -30,7 +30,9 @@
   function errore(e) { return ERR[e && e.code] || (/^auth\/(invalid|wrong|user-not)/.test((e && e.code) || '') ? 'Email o password non corretti.' : 'Qualcosa non ha funzionato. Riprova tra poco.'); }
 
   // I test stanno in un documento separato, leggibile solo dal titolare dell'azienda e da chi è autorizzato
-  function unisci(dati, test) { var t = test ? JSON.parse(test) : {}; (dati.persone || []).forEach(function (p) { if (t[p.id]) { p.progetto = p.progetto || {}; p.progetto.test = t[p.id]; } }); return dati; }
+  // Con più soci il test di ognuno è in un documento suo, che le regole fanno leggere solo alla sua email
+  async function leggiMio(id, email) { try { var s = await db.collection('mbsm-titolari-test').doc(id).collection('soci').doc(email).get(); return s.exists ? JSON.parse(s.data().dati) : null; } catch (e) { if (e.code === 'permission-denied') return null; throw e; } }
+  function unisci(dati, test, mio) { var t = test ? JSON.parse(test) : {}; (dati.persone || []).forEach(function (p) { if (t[p.id]) { p.progetto = p.progetto || {}; p.progetto.test = t[p.id]; if (mio && t[p.id].confronto) t[p.id].titolare = mio; } }); return dati; }
   async function leggiTest(id) { try { var s = await db.collection('mbsm-titolari-test').doc(id).get(); return s.exists ? s.data().dati : ''; } catch (e) { if (e.code === 'permission-denied') return ''; throw e; } }
   async function apri(utente) {
     var email = (utente.email || '').toLowerCase(), schede = [];
@@ -55,27 +57,33 @@
       await utente.getIdToken(true);
       try {
         var acc = await db.collection('mbsm-titolari-accessi').doc(email).get(), ids = acc.exists ? acc.data().aziende || [] : [];
-        for (var i = 0; i < ids.length; i++) { var s = await db.collection('mbsm-titolari').doc(ids[i]).get(); if (s.exists) schede.push({ id: s.id, d: s.data(), t: await leggiTest(s.id) }); }
+        for (var i = 0; i < ids.length; i++) { var s = await db.collection('mbsm-titolari').doc(ids[i]).get(); if (s.exists) schede.push({ id: s.id, d: s.data(), t: await leggiTest(s.id), mio: await leggiMio(s.id, email) }); }
         if (!ids.length) return fuori('Questo accesso non è attivo. Scrivi al tuo Project Manager.');
         if (!schede.length) return fuori('Il tuo accesso è attivo, ma i dati non sono ancora stati pubblicati.');
       } catch (e2) { return fuori(e2.code === 'permission-denied' ? 'Questo accesso non è attivo. Scrivi al tuo Project Manager.' : 'Connessione assente. Riprova tra poco.'); }
     }
-    schede = schede.filter(function (s) { return s.nome || s.d.dati; }).map(function (s) { return s.nome ? { id: s.id, vuota: true, scheda: { dati: { azienda: s.nome } } } : { id: s.id, scheda: { pubblicato: s.d.pubblicato, dati: unisci(JSON.parse(s.d.dati), s.t) } }; })
+    schede = schede.filter(function (s) { return s.nome || s.d.dati; }).map(function (s) { return s.nome ? { id: s.id, vuota: true, scheda: { dati: { azienda: s.nome } } } : { id: s.id, scheda: { pubblicato: s.d.pubblicato, dati: unisci(JSON.parse(s.d.dati), s.t, s.mio) } }; })
       .sort(function (a, b) { return a.scheda.dati.azienda.localeCompare(b.scheda.dati.azienda, 'it'); });
     if (!schede.length) return fuori('I dati non sono ancora stati pubblicati.');
     var sel = $('azienda'); sel.replaceChildren.apply(sel, schede.map(function (s, i) { return new Option(s.scheda.dati.azienda + (s.vuota ? ' (non pubblicata)' : ''), i); }));
     schede.forEach(function (s) { s.info = info[s.id]; }); $('portale').hidden = !aziende;
-    var piu = !!aziende || schede.length > 1;
+    var piu = !!aziende || schede.length > 1, aperta = null;
     var mostraScheda = function (n) {
-      var s = schede[n], l = '../index.html#'; sel.value = n; $('scegli').hidden = schede.length < 2; scrollTo(0, 0);
+      var s = schede[n], l = '../index.html#'; aperta = s; sel.value = n; $('scegli').hidden = schede.length < 2; scrollTo(0, 0);
       $('striscia').hidden = !aziende || s.vuota; $('novita').href = l + 'vedi=' + encodeURIComponent(s.id);
-      if (!s.vuota) return AreaTitolari.disegna($('vista'), s.scheda);
+      if (!s.vuota) { AreaTitolari.disegna($('vista'), s.scheda); if (aziende) tuttiISoci(s, function () { return aperta === s; }); return; }
       $('vista')._ridisegna = null;
       $('vista').innerHTML = '<section class="capo"><div class="wrap"><h1>' + AreaTitolari.esc(s.scheda.dati.azienda) + '</h1><p>' + (s.info && s.info.cons ? 'Consulente: ' + AreaTitolari.esc(s.info.cons) : '') + '</p></div></section><section class="wrap ferma"><h2>' + (attivo ? 'Pagina da pubblicare' : 'Area clienti non ancora attiva') + '</h2><p style="margin-top:8px;max-width:44em">' + (attivo ? 'Il titolare non vede ancora nulla. Tu puoi già guardare la sua pagina con i dati veri del portale e pubblicarla quando è pronta.' : 'Nel database mancano le nuove regole di accesso.') + '</p><p class="due-btn"><a class="btn" href="' + l + 'vedi=' + encodeURIComponent(s.id) + '">Guarda come la vede il titolare</a><a class="btn chiaro" href="' + l + 'area=' + encodeURIComponent(s.id) + '">Prepara e pubblica</a></p></section>';
     };
     sel.onchange = function () { mostraScheda(+sel.value); };
-    home(function () { if (!piu) return mostraScheda(0); elenco(schede, nome, attivo, !!aziende, mostraScheda); $('scegli').hidden = $('striscia').hidden = true; });
+    home(function () { if (!piu) return mostraScheda(0); aperta = null; elenco(schede, nome, attivo, !!aziende, mostraScheda); $('scegli').hidden = $('striscia').hidden = true; });
     mostra('area'); $('tutte').onclick();
+  }
+
+  // Staff autorizzato agli I-Profile: carica i test dei soci, per guardare la pagina come la vede ognuno
+  async function tuttiISoci(s, ancora) {
+    var l = (s.scheda.dati.persone || []).map(function (p) { return p.progetto && p.progetto.test; }).filter(function (t) { return t && t.confronto && !t.titolari; }); if (!l.length) return;
+    try { var r = await db.collection('mbsm-titolari-test').doc(s.id).collection('soci').get(), v = []; r.forEach(function (d) { v.push(JSON.parse(d.data().dati)); }); if (!v.length) return; l.forEach(function (t) { t.titolari = v; }); if (ancora()) AreaTitolari.disegna($('vista'), s.scheda); } catch (e) { console.warn('Test dei soci non disponibili', e.code); }
   }
 
   /* ---- Elenco delle aziende: per lo staff, e per i titolari con più aziende ---- */
