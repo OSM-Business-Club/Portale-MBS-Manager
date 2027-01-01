@@ -107,3 +107,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--fuc2);font-weight:600
 .libro.vera:after{content:"";position:absolute;top:1.4%;bottom:1.4%;right:calc(var(--d)/-2 + 1px);width:var(--d);transform:rotateY(90deg);background:repeating-linear-gradient(90deg,#fff 0 1px,#d9dce6 1px 2px)}
 .libro.vera:before{transform:translateZ(calc(var(--d)/2 + .3px))}:is(.rif,.voce,.tendina) .libro.vera{--d:9px;box-shadow:3px 5px 8px #05184238}}
 #vista{--cf-top:88px}
+
+/* Confronto libero, solo staff: sta fuori dalla vista del titolare e non si stampa */
+.scelta-test{background:#fff;border-bottom:1px solid var(--riga);padding-block:20px}.scelta-test h2{font-size:1.25rem}.scelta-test p{margin-top:4px}.scelta-test .riga{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-top:14px}.scelta-test label{flex:1 1 240px;min-width:0;font-weight:600;color:var(--blu)}.scelta-test select{display:block;width:100%;min-height:48px;margin-top:4px;border-radius:10px;border:1.5px solid var(--grigio);background:#fff;color:var(--blu);font:600 1rem Hanken,sans-serif;padding:0 12px}.scelta-test .due-test{margin-top:20px}
+@media print{.scelta-test{display:none!important}}

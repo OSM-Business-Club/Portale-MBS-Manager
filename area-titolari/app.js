@@ -39,13 +39,19 @@
     var email = (utente.email || '').toLowerCase(), schede = [];
     // Consulente: lavora sui suoi clienti dentro il portale, che per lui carica solo quelli
     if (utente.emailVerified) { try { await utente.getIdToken(true); var co = await db.collection('mbsm-consulenti').doc(email).get(); if (co.exists) { location.href = '../index.html?consulente'; return new Promise(function () {}); } } catch (e) { if (e.code !== 'permission-denied') return fuori('Connessione assente. Riprova tra poco.'); } }
-    var info = {}, aziende = null, attivo = true, nome = '';
+    var info = {}, aziende = null, attivo = true, nome = '', gente = [];
     try { // staff: solo chi è abilitato al portale può leggerne i dati, e vede TUTTE le aziende, anche quelle non pubblicate
       var portale = await db.collection('portali').doc('mbs-manager').get(); aziende = {};
-      ((portale.exists && portale.data().partners) || []).forEach(function (p) { (p.consulenti || []).forEach(function (c) { (c.aziende || []).forEach(function (x) { if (x.id && x.name) { aziende[x.id] = x.name; info[x.id] = { cons: c.name || p.name || '', pers: (x.persone || []).length }; } }); }); });
+      var pd = (portale.exists && portale.data()) || {}; gente = (pd.iscritti || []).concat(pd.debriefing || [], pd.statisticheObiettivi || []);
+      (pd.partners || []).forEach(function (p) { (p.consulenti || []).forEach(function (c) { (c.aziende || []).forEach(function (x) { if (x.id && x.name) { aziende[x.id] = x.name; gente = gente.concat(x.persone || []); info[x.id] = { cons: c.name || p.name || '', pers: (x.persone || []).length }; } }); }); });
     } catch (e) { if (e.code !== 'permission-denied') return fuori('Connessione assente. Riprova tra poco.'); }
     if (aziende) {
-      try { var ac = (await db.collection('portali').doc('mbs-manager-auth').get()).data() || {}, io = [ac.admin].concat(ac.users || []).find(function (u) { return u && (u.email || '').toLowerCase() === email; }); nome = (io && io.nome) || ''; } catch (e) { nome = ''; }
+      try { var ac = (await db.collection('portali').doc('mbs-manager-auth').get()).data() || {}, io = [ac.admin].concat(ac.users || []).find(function (u) { return u && (u.email || '').toLowerCase() === email; }); nome = (io && io.nome) || '';
+        // Un titolare resta un titolare anche se la sua email è finita per errore tra quelle abilitate ai portali
+        if (!io) { var at = await db.collection('mbsm-titolari-accessi').doc(email).get(); if (at.exists && (at.data().aziende || []).length) { aziende = null; gente = []; info = {}; } }
+      } catch (e) { return fuori('Connessione assente. Riprova tra poco.'); }
+    }
+    if (aziende) {
       try {
         var tutte = await db.collection('mbsm-titolari').get(); tutte.forEach(function (d) { schede.push({ id: d.id, d: d.data() }); });
         try { var tt = await db.collection('mbsm-titolari-test').get(), per = {}; tt.forEach(function (d) { per[d.id] = d.data(); }); schede.forEach(function (s) { s.t = per[s.id]; }); } catch (e) { if (e.code !== 'permission-denied') throw e; }
@@ -73,13 +79,14 @@
     var piu = !!aziende || schede.length > 1, aperta = null;
     var mostraScheda = function (n) {
       var s = schede[n], l = '../index.html#'; aperta = s; sel.value = n; $('scegli').hidden = schede.length < 2; scrollTo(0, 0);
+      if (aziende) confrontoLibero(s, gente, email, function () { return aperta === s; });
       $('striscia').hidden = !aziende || s.vuota; $('novita').href = l + 'vedi=' + encodeURIComponent(s.id);
       if (!s.vuota) { AreaTitolari.disegna($('vista'), s.scheda); if (aziende) tuttiISoci(s, function () { return aperta === s; }); return; }
       $('vista')._ridisegna = null;
       $('vista').innerHTML = '<section class="capo"><div class="wrap"><h1>' + AreaTitolari.esc(s.scheda.dati.azienda) + '</h1><p>' + (s.info && s.info.cons ? 'Consulente: ' + AreaTitolari.esc(s.info.cons) : '') + '</p></div></section><section class="wrap ferma"><h2>' + (attivo ? 'Pagina da pubblicare' : 'Area clienti non ancora attiva') + '</h2><p style="margin-top:8px;max-width:44em">' + (attivo ? 'Il titolare non vede ancora nulla. Tu puoi già guardare la sua pagina con i dati veri del portale e pubblicarla quando è pronta.' : 'Nel database mancano le nuove regole di accesso.') + '</p><p class="due-btn"><a class="btn" href="' + l + 'vedi=' + encodeURIComponent(s.id) + '">Guarda come la vede il titolare</a><a class="btn chiaro" href="' + l + 'area=' + encodeURIComponent(s.id) + '">Prepara e pubblica</a></p></section>';
     };
     sel.onchange = function () { mostraScheda(+sel.value); };
-    home(function () { if (!piu) return mostraScheda(0); aperta = null; elenco(schede, nome, attivo, !!aziende, mostraScheda); $('scegli').hidden = $('striscia').hidden = true; });
+    home(function () { if (!piu) return mostraScheda(0); aperta = null; elenco(schede, nome, attivo, !!aziende, mostraScheda); $('scegli').hidden = $('striscia').hidden = $('scelta-test').hidden = true; });
     mostra('area'); $('tutte').onclick();
   }
 
@@ -88,6 +95,37 @@
     var l = (s.scheda.dati.persone || []).map(function (p) { return p.progetto && p.progetto.test; }).filter(function (t) { return t && t.confronto && !t.titolari; }); if (!l.length) return;
     try { var r = await db.collection('mbsm-titolari-test').doc(s.id).collection('soci').get(), v = []; r.forEach(function (d) { v.push(JSON.parse(d.data().dati)); }); if (!v.length) return; l.forEach(function (t) { t.titolari = v; }); if (ancora()) AreaTitolari.disegna($('vista'), s.scheda); } catch (e) { console.warn('Test dei soci non disponibili', e.code); }
   }
+
+  /* ---- Confronto libero: il Super Admin sceglie due persone qualsiasi, un Project Manager autorizzato un socio e un manager ----
+     Legge gli stessi test del portale, anche non pubblicati: le regole del database li danno solo a chi è autorizzato. Il titolare qui non arriva mai. */
+  async function confrontoLibero(s, gente, email, ancora) {
+    var box = $('scelta-test'), tutti = email === 'l.gorgo@osmpartnerbologna.it', az = s.scheda.dati.azienda, esc = AreaTitolari.esc, T = [], M = [];
+    box.hidden = true; box.replaceChildren(); box._ridisegna = null;
+    try {
+      var rif = db.collection('mbsm-iprofile').doc(s.id), r = await rif.get(), d = (r.exists && r.data()) || {}, t = d.titolare, so = Object.assign({}, d.soci), ma = Object.assign({}, d.manager);
+      try { (await rif.collection('persone').get()).forEach(function (x) { var y = x.data(); if (y.tipo === 't') t = y; else if (y.tipo === 's') so[y.k] = y; else ma[y.k] = y; }); } catch (e) { if (e.code !== 'permission-denied') throw e; }
+      var nomi = {}; gente.forEach(function (x) { var n = (x.nome || '').trim(), c = (x.cognome || '').trim(); nomi[(n + '|' + c + '|' + (az || '').trim()).toLowerCase()] = (n + ' ' + c).trim(); });
+      [t || {}].concat(Object.keys(so).map(function (k) { return so[k]; }).sort(function (a, b) { return (a.ord || 0) - (b.ord || 0); })).forEach(function (o, i) { T.push({ nome: (o.nome || '').trim() || (i ? 'Socio ' + (i + 1) : 'Titolare'), t: o, tit: true }); });
+      Object.keys(ma).forEach(function (k) { if (nomi[k]) M.push({ nome: nomi[k], t: ma[k] }); });
+    } catch (e) { if (e.code === 'permission-denied' || !ancora()) return; box.innerHTML = '<div class="wrap"><h2>Confronta i test</h2><p>I test non sono stati caricati: controlla la connessione e riapri l\'azienda.</p></div>'; box.hidden = false; return; }
+    if (!ancora()) return;
+    var pieno = function (x) { return IPROFILE.completo(x.t); }; T = T.filter(pieno); M = M.filter(pieno).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'it'); });
+    var L = T.concat(M), a = 0, b = T.length ? T.length : 1, aperto = false;
+    box.hidden = false;
+    if (tutti ? L.length < 2 : !T.length || !M.length) { box.innerHTML = '<div class="wrap"><h2>Confronta i test</h2><p>Servono almeno due test completi, per esempio quello di un socio e quello di un manager. <a href="../index.html#area=' + encodeURIComponent(s.id) + '">Caricali nel portale</a></p></div>'; return; }
+    if (b >= L.length) b = 1;
+    var gruppo = function (n, l, da) { return l.length ? '<optgroup label="' + n + '">' + l.map(function (x, i) { return '<option value="' + (da + i) + '">' + esc(x.nome) + '</option>'; }).join('') + '</optgroup>' : ''; }, gT = gruppo(T.length > 1 ? 'Soci' : 'Titolare', T, 0), gM = gruppo('Manager', M, T.length);
+    box.innerHTML = '<div class="wrap"><h2>Confronta i test</h2><p>Lo vede solo lo staff: al titolare non compare.</p><div class="riga"><label>Confronta<select id="test-a">' + gT + (tutti ? gM : '') + '</select></label><label>con<select id="test-b">' + (tutti ? gT : '') + gM + '</select></label><button type="button" class="btn" id="test-vai" aria-expanded="false" aria-controls="due-test">Confronta</button></div><div class="due-test" id="due-test" hidden></div></div>';
+    var due = $('due-test'), disegna = function () {
+      $('test-a').value = a; $('test-b').value = b; $('test-vai').textContent = aperto ? 'Chiudi il confronto' : 'Confronta'; $('test-vai').setAttribute('aria-expanded', aperto); due.hidden = !aperto;
+      if (aperto) ConfrontoMM.mostra(due, Object.assign({}, L[a].t, { nome: L[a].nome }), Object.assign({}, L[b].t, { nome: L[b].nome }), !!L[a].tit && !L[b].tit);
+    };
+    $('test-a').onchange = function () { var v = +this.value; if (v === b) b = a; a = v; disegna(); };
+    $('test-b').onchange = function () { var v = +this.value; if (v === a) a = b; b = v; disegna(); };
+    $('test-vai').onclick = function () { aperto = !aperto; disegna(); };
+    box._ridisegna = function () { if (aperto && due._ridisegna) due._ridisegna(); }; disegna();
+  }
+  var ritardo; addEventListener('resize', function () { clearTimeout(ritardo); ritardo = setTimeout(function () { var b = $('scelta-test'); if (b._ridisegna) b._ridisegna(); }, 150); });
 
   /* ---- Elenco delle aziende: per lo staff, e per i titolari con più aziende ---- */
   function elenco(schede, nome, attivo, staff, apri) {

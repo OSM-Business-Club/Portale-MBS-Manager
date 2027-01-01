@@ -54,7 +54,7 @@ var ConsulentiMM = (function () {
 
   /* ================= LATO CONSULENTE ================= */
   async function avviaConsulente() {
-    document.documentElement.classList.add('modo-consulente');
+    document.documentElement.classList.add('modo-consulente'); var cur = document.createElement('link'); cur.rel = 'stylesheet'; cur.href = 'area-titolari/cursore.css?v=20270101a'; document.head.appendChild(cur);
     var via = function () { location.replace('area-titolari/index.html'); }, u = await accessoOsmUtenteCorrente(); if (!u) return via();
     var io, email = u.email.toLowerCase(); try { var d = await db.collection('mbsm-consulenti').doc(email).get(); if (!d.exists) return via(); io = d.data(); } catch (e) { return via(); }
     window.getAuthSession = function () { return { ruolo: 'consulente', email: email, nome: io.nome || '', cognome: '' }; };
