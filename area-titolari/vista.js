@@ -89,17 +89,17 @@ var AreaTitolari = (function () {
     if (!l || !l.length) return ''; var uguali = l.every(function (x) { return x.slice(0, 7) === l[0].slice(0, 7); }), t = l.map(function (x) { return uguali ? String(+x.slice(8)) : +x.slice(8) + ' ' + MESI[+x.slice(5, 7) - 1]; }), a = l[l.length - 1];
     return (t.length > 1 ? t.slice(0, -1).join(', ') + ' e ' + t[t.length - 1] : t[0]) + (uguali ? ' ' + MESI[+a.slice(5, 7) - 1] : '') + ' ' + a.slice(0, 4);
   }
-  // Cinque barre, una per giorno, inclinate come i tratti del logo. Piene = momento completato
-  function rampa(M) {
-    return '<svg class="rampa" viewBox="0 0 750 452" aria-hidden="true">' + [[4, 150], [104, 205], [238, 262], [338, 330], [438, 408]].map(function (q, i) {
-      var x = q[0], h = q[1], B = 440, w = 78, m = i < 2 ? 0 : 1, d = 'M' + x + ' ' + B + 'L' + (x + h * .56).toFixed(1) + ' ' + (B - h) + 'h' + w + 'L' + (x + w) + ' ' + B + 'Z';
-      return '<g class="g' + (m + 1) + (M[m].fatto ? ' si' : '') + '" style="--k:' + i + '"><clipPath id="su' + i + '"><path d="' + d + '"/></clipPath><g clip-path="url(#su' + i + ')"><path class="pieno" style="--dx:' + (-h * .56).toFixed(0) + 'px;--dy:' + h + 'px" d="' + d + '"/></g><path class="bordo" pathLength="1" d="' + d + '"/><text x="' + (x + w / 2 + 12) + '" y="' + (B - 22) + '" text-anchor="middle">' + (i + 1) + '</text></g>';
-    }).join('') + '<path class="terra" pathLength="1" d="M0 446H750"/></svg>';
+  // Le cinque luci della partenza, una per giorno: accese quelle già fatte (grafica in partenza.css e partenza.js, gli stessi file del sito)
+  function luci(M, s) {
+    return '<div class="pista"><canvas aria-hidden="true"></canvas><ol class="luci">' + M.map(function (m, i) {
+      var g = i ? [3, 4, 5] : [1, 2], fatti = g.filter(function (n, j) { return m.fatto || (m.presenze || [])[j]; }).length;
+      return '<li data-m="' + (i + 1) + '"><p class="che"><b>' + g.length + ' giorni</b><span>Momento ' + (i + 1) + '</span></p><div class="quadro">' + g.map(function (n, j) { return '<span aria-hidden="true" class="luce' + (m.fatto || (m.presenze || [])[j] ? ' accesa' : '') + '"><b>' + n + '</b></span>'; }).join('')
+        + '<p class="su-stato' + (m.fatto ? ' si' : '') + '"><b>' + (m.fatto ? 'Completato' : fatti ? (fatti === 1 ? 'Fatto 1 giorno' : 'Fatti ' + fatti + ' giorni') + ' su ' + g.length : m.giorni.length ? giorni(m.giorni) : s.prossime ? 'Data da scegliere' : 'Date in arrivo') + '</b>' + (fatti && !m.fatto && m.giorni.length ? '<span>' + giorni(m.giorni) + '</span>' : '') + '</p></div></li>';
+    }).join('') + '</ol></div>';
   }
   function startup(s, lei) {
     if (!s) return ''; var fine = s.stato === 'Completata', M = s.momenti || [{ giorni: [] }, { giorni: [] }];
-    var h = '<section class="blocco"><div class="startup"><div class="su-dire"><h2>La Start-Up di ' + esc(lei) + '</h2><p class="intro">' + (fine ? 'Completata: ' + esc(lei) + ' ha i fondamenti del nostro metodo di studio e della tecnologia.' : 'È il primo passo del percorso: i fondamenti per capire il nostro metodo di studio e la tecnologia. Una sola <span class="nb">Start-Up</span>, divisa in due momenti.') + '</p>' + (s.sede ? '<p class="dove"><b>' + esc(s.sede) + '</b>' + (s.indirizzo ? esc(s.indirizzo) : '') + '</p>' : '') + '</div><div class="salita" data-mo>' + rampa(M) + '<ol class="momenti">'
-      + M.map(function (m, i) { return '<li class="' + (m.fatto ? 'si' : '') + '"><h3>Momento ' + (i + 1) + '</h3><p>' + (i ? '3 giorni' : '2 giorni') + '</p><b>' + (m.fatto ? 'Completato' : m.giorni.length ? giorni(m.giorni) : s.prossime ? 'Data da scegliere' : 'Date in arrivo') + '</b></li>'; }).join('') + '</ol></div></div>';
+    var h = '<section class="blocco"><div class="startup"><div class="su-dire"><h2>La Start-Up di ' + esc(lei) + '</h2><p class="intro">' + (fine ? 'Completata: ' + esc(lei) + ' ha i fondamenti del nostro metodo di studio e della tecnologia.' : 'È il primo passo del percorso: i fondamenti per capire il nostro metodo di studio e la tecnologia. Una sola <span class="nb">Start-Up</span>, divisa in due momenti.') + '</p>' + (s.sede ? '<p class="dove"><b>' + esc(s.sede) + '</b>' + (s.indirizzo ? esc(s.indirizzo) : '') + '</p>' : '') + '</div>' + luci(M, s) + '</div>';
     if (s.sede) h += '';
     else if (s.prossime && s.prossime.length) h += '<h3 class="pross-t">Le prossime Start-Up</h3><ul class="pross">' + s.prossime.map(function (x) { return '<li><b>' + esc(x.sede) + '</b><span>Momento 1: ' + (giorni(x.momenti[0]) || 'date in arrivo') + '</span><span>Momento 2: ' + (giorni(x.momenti[1]) || 'date in arrivo') + '</span></li>'; }).join('') + '</ul><p class="vuoto-t">Per scegliere la data scrivi al tuo Project Manager.</p>';
     else h += '<p class="vuoto-t">Ogni trimestre c\'è una Start-Up nella sede di OSM Partner Bologna e una nella sede di OSM Partner MC2. Le prossime date arrivano a breve.</p>';
@@ -257,7 +257,7 @@ var AreaTitolari = (function () {
     }); });
     var cart = el.querySelector('.cart-pagine'); if (cart) { CartellinaMM.mostra(cart, p.cartellina); var fai0 = fai; fai = function () { fai0(); if (cart._misura) cart._misura(); };
       el.querySelector('#cart-stampa').onclick = function () { var t = document.title, r = document.documentElement; r.classList.add('solo-cartellina'); document.title = 'Scheda cartellina ' + p.nome; addEventListener('afterprint', function () { r.classList.remove('solo-cartellina'); document.title = t; }, { once: true }); print(); }; }
-    fai(); el._ridisegna = fai; anima(el);
+    fai(); el._ridisegna = fai; anima(el); if (window.Partenza) Partenza.tutte(el);
     el.querySelectorAll('[data-persona]').forEach(function (b) { b.addEventListener('click', function () { var i = +b.dataset.persona, y = scrollY; disegna(el, scheda, i); scrollTo(0, y); el.querySelector('[data-persona="' + i + '"]').focus({ preventScroll: true }); }); });
   }
   function CORTI_ESTESO(o) { return MESI[o.m] + ' ' + o.a; }

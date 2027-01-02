@@ -20,7 +20,7 @@ var StartUpMM = (function () {
   // Quello che vede il titolare
   function scheda(k) {
     var p = persona(k), e = ed(p.ed); if (!p.ed) return null;
-    if (e) return { stato: stato(p), quando: nomeEd(e), sede: e.sede, indirizzo: e.indirizzo, momenti: MOMENTI.map(function (m, i) { return { giorni: date(e)[i], fatto: fatto(p, m) }; }) };
+    if (e) return { stato: stato(p), quando: nomeEd(e), sede: e.sede, indirizzo: e.indirizzo, momenti: MOMENTI.map(function (m, i) { return { giorni: date(e)[i], fatto: fatto(p, m), presenze: m.giorni.map(function (g) { return !!p['p' + g]; }) }; }) };
     var t = oggi(), pros = []; anni().forEach(function (a) { elenco(a).forEach(function (id) { var x = ed(id); if (x.giorni[0] && x.giorni[0] > t) pros.push({ quando: nomeEd(x), sede: x.sede, indirizzo: x.indirizzo, momenti: date(x) }); }); });
     return { stato: 'Da iscrivere', prossime: pros.sort(function (a, b) { return a.momenti[0][0] < b.momenti[0][0] ? -1 : 1; }).slice(0, 4) };
   }
